@@ -1,4 +1,4 @@
-/* 수학 트리 — 크리스마스 종이공예 스튜디오 */
+/* Snip Snip — 종이공예 스튜디오 */
 :root {
   --desk: #EAE3D4;
   --ivory: #FAF7F0;
@@ -73,9 +73,13 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 .ig-link:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px; border-radius: 4px; }
 .ig-ic { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-/* 가운데 제목 — 크리스마스 트리 아이콘 + 가볍고 공기 있는 고딕 */
+/* 가운데 제목 — 미니멀 선 가위 아이콘 + 가볍고 공기 있는 고딕 */
 .title-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; margin-top: 2px; }
-.brand-mark { width: 27px; height: 27px; display: block; flex: none; }
+.brand-mark {
+  width: 27px; height: 27px; display: block; flex: none;
+  fill: none; stroke: var(--ink); stroke-width: 1.55;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 .brand-name {
   margin: 0;
   font-size: 18px; font-weight: 400; letter-spacing: 0.015em; line-height: 1.25;
