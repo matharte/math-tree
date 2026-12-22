@@ -6,6 +6,12 @@
   const geo = MT.geo;
   const FONT = '"Noto Sans CJK KR","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
   const MARGIN = 0.085;
+  // 화면 기준(css px) 허용 거리 — 기기 크기와 상관없이 같은 느낌이 나도록 L로 나눠 쓴다
+  const CLOSE_PX = 16;   // 끝점이 시작점 이만큼 가까우면 스스로 닫은 모양(동그라미)으로 본다
+  const POP_PX = 12;     // 시작점에 겹친 끝점을 떼어 낼 거리(기존 기준)
+  const GENTLE_PX = 7;   // 끝점이 종이 경계(접는 선·가장자리)에 이만큼 가까우면 경계 위로 살짝 붙인다
+  const JOINT_PX = 66;   // 안에서 끝난 끝점을 경계까지 잇는 직선의 최대 길이
+  const TOUCH_PX = 6;    // 오린 선이 종이 경계에 닿았다고 보는 거리
 
   let modal = null, wrap = null, canvas = null, ctx = null, scissor = null;
   let tipEl = null, btnRedraw = null, btnRefold = null, btnCut = null, btnAdd = null;
@@ -17,7 +23,9 @@
   let phase = 'draw';                            // draw | ready | cutting | drop | unfolding | result
   let fold = 1;
   let pts = [], drawing = false, activePointer = null;
-  let poly = null;         // 완성된 오린 선 (접힌 영역 좌표)
+  let poly = null;         // 완성된 조각 윤곽 (접힌 영역 좌표, 접는 선·가장자리로 닫힌 부분 포함)
+  let cutPath = null;      // 사용자가 실제로 그린 오린 선 (열린 선: 시작→끝). 스스로 닫은 동그라미면 null
+  let cutClosed = false;   // 시작점 근처로 돌아와 스스로 닫은 모양인지
   let polys = null;        // 펼친 결과 조각들 (시트 좌표, ±100)
   let showFolded = false;
   let anim = null;         // { kind, t0, dur }
@@ -73,6 +81,196 @@
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
   function clamp01(t) { return Math.max(0, Math.min(1, t)); }
 
+  /* ---------- 오린 선 길이 · 가위가 지나갈 길 ---------- */
+  function openLength(arr) {
+    let len = 0;
+    for (let i = 1; i < arr.length; i++) len += geo.dist(arr[i - 1], arr[i]);
+    return len;
+  }
+  function openPointAt(arr, d) {
+    let acc = 0;
+    for (let i = 1; i < arr.length; i++) {
+      const a = arr[i - 1], b = arr[i];
+      const seg = geo.dist(a, b);
+      if (d <= acc + seg || i === arr.length - 1) {
+        const t = seg > 0 ? Math.max(0, Math.min(1, (d - acc) / seg)) : 0;
+        return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+      }
+      acc += seg;
+    }
+    return { x: arr[0][0], y: arr[0][1], ang: 0 };
+  }
+  // 스스로 닫은 동그라미면 둘레 전체, 열린 오린 선이면 사용자가 그린 선만 따라간다
+  function cutIsLoop() { return cutClosed || !cutPath || cutPath.length < 2; }
+  function cutTravelLength() { return cutIsLoop() ? geo.polyLength(poly) : openLength(cutPath); }
+  function cutPointAt(d) { return cutIsLoop() ? geo.pointAtLength(poly, d) : openPointAt(cutPath, d); }
+  function cutTravelPoints(t) {
+    const loop = cutIsLoop();
+    const arr = loop ? poly : cutPath;
+    const dNow = cutTravelLength() * t;
+    const n = arr.length;
+    const out = [arr[0]];
+    let acc = 0;
+    for (let i = 0; i < (loop ? n : n - 1); i++) {
+      const a = arr[i], b = arr[(i + 1) % n];
+      const seg = geo.dist(a, b);
+      if (acc + seg <= dNow) out.push(b);
+      else {
+        const f = seg > 0 ? (dNow - acc) / seg : 0;
+        out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        break;
+      }
+      acc += seg;
+    }
+    return out;
+  }
+
+  /* ---------- 종이 경계(접는 선 · 가장자리)를 따라 조용히 닫기 ---------- */
+  function boundaryInfo(f) {
+    let edges;
+    if (f === 1) edges = [
+      { a: [0, -100], b: [100, -100], fold: false },   // 아래 가장자리
+      { a: [100, -100], b: [100, 100], fold: false },  // 오른쪽 가장자리
+      { a: [100, 100], b: [0, 100], fold: false },     // 위 가장자리
+      { a: [0, 100], b: [0, -100], fold: true },       // 왼쪽 접는 선
+    ];
+    else if (f === 2) edges = [
+      { a: [0, -100], b: [100, -100], fold: false },   // 아래 가장자리
+      { a: [100, -100], b: [100, 0], fold: false },    // 오른쪽 가장자리
+      { a: [100, 0], b: [0, 0], fold: true },          // 위 접는 선
+      { a: [0, 0], b: [0, -100], fold: true },         // 왼쪽 접는 선
+    ];
+    else edges = [
+      { a: [-100, -100], b: [100, -100], fold: false },
+      { a: [100, -100], b: [100, 100], fold: false },
+      { a: [100, 100], b: [-100, 100], fold: false },
+      { a: [-100, 100], b: [-100, -100], fold: false },
+    ];
+    let acc = 0;
+    edges.forEach(function (e) {
+      e.len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+      e.u0 = acc;
+      acc += e.len;
+    });
+    return { edges: edges, perim: acc };
+  }
+  function projectToEdge(p, e) {
+    const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1];
+    let t = ((p[0] - e.a[0]) * dx + (p[1] - e.a[1]) * dy) / (e.len * e.len);
+    t = Math.max(0, Math.min(1, t));
+    const q = [e.a[0] + dx * t, e.a[1] + dy * t];
+    return { t: t, q: q, dist: Math.hypot(p[0] - q[0], p[1] - q[1]), u: e.u0 + e.len * t };
+  }
+  function edgeAt(info, u) {
+    const per = info.perim;
+    u = ((u % per) + per) % per;
+    for (let i = 0; i < info.edges.length; i++) {
+      const e = info.edges[i];
+      if (u < e.u0 + e.len - 1e-9 || i === info.edges.length - 1) return i;
+    }
+    return info.edges.length - 1;
+  }
+  // 경계 위 u에서 dir 방향으로 arcLen만큼 갈 때 거쳐 가는 모서리 점들과, 그 구간 중 접는 선 길이
+  function walkBoundary(info, u, dir, arcLen) {
+    const per = info.perim;
+    const evs = [{ d: 0, p: null }];
+    for (let i = 0; i < info.edges.length; i++) {
+      const cu = info.edges[i].u0;
+      const d = (((dir > 0 ? cu - u : u - cu) % per) + per) % per;
+      if (d > 1e-6 && d < arcLen - 1e-6) evs.push({ d: d, p: info.edges[i].a });
+    }
+    evs.push({ d: arcLen, p: null });
+    evs.sort(function (x, y) { return x.d - y.d; });
+    let foldLen = 0;
+    const corners = [];
+    for (let j = 0; j < evs.length - 1; j++) {
+      const d0 = evs[j].d, d1 = evs[j + 1].d;
+      if (d1 - d0 < 1e-9) continue;
+      const ei = edgeAt(info, u + dir * (d0 + d1) / 2);
+      if (info.edges[ei].fold) foldLen += d1 - d0;
+      if (evs[j + 1].p) corners.push(evs[j + 1].p);
+    }
+    return { corners: corners, foldLen: foldLen };
+  }
+  function betterClosure(a, b) {
+    const d = a.cost - b.cost;
+    if (d < -1.2) return true;
+    if (d > 1.2) return false;
+    // 길이가 같으면 끝점을 경계에 덜 끌고 가는 쪽(끝점이 이미 경계에 가까운 쪽)
+    const da = a.pe.dist + a.ps.dist, db = b.pe.dist + b.ps.dist;
+    if (da < db - 1.2) return true;
+    if (db < da - 1.2) return false;
+    // 그래도 같으면 접는 선을 더 많이 타는 쪽(펼쳤을 때 이어진 조각)
+    if (a.foldLen > b.foldLen + 1.2) return true;
+    if (b.foldLen > a.foldLen + 1.2) return false;
+    return a.cost < b.cost;
+  }
+  // 열린 오린 선을 종이 경계(접는 선·가장자리)를 따라 닫아, 잘라 남을 조각(poly)을 만든다.
+  // 시작점과 끝점을 종이 한가운데를 가로지르는 직선으로 잇지 않는다.
+  function buildOpenPiece(rawPts, f) {
+    const info = boundaryInfo(f);
+    const stroke = rawPts.map(function (p) { return [p[0], p[1]]; });
+    const s = stroke[0], e = stroke[stroke.length - 1];
+    // 오린 선이 종이 경계(접는 선 포함)에 닿아 있어야 조각이 떨어진다
+    let touch = Infinity;
+    for (let i = 0; i < stroke.length; i++) {
+      for (let j = 0; j < info.edges.length; j++) {
+        const d = projectToEdge(stroke[i], info.edges[j]).dist;
+        if (d < touch) touch = d;
+      }
+    }
+    if (touch > TOUCH_PX / L) return { error: 'touch' };
+    // 끝점이 JOINT_PX 안쪽 거리에 있는 경계 후보만 — 멀리 있는 경계로 가로질러 잇지 않는다
+    const maxJoint = JOINT_PX / L;
+    const projS = info.edges.map(function (ed) { return projectToEdge(s, ed); }).filter(function (p) { return p.dist <= maxJoint; });
+    const projE = info.edges.map(function (ed) { return projectToEdge(e, ed); }).filter(function (p) { return p.dist <= maxJoint; });
+    if (!projS.length || !projE.length) return { error: 'far' };
+    let best = null;
+    for (let i = 0; i < projS.length; i++) {
+      for (let j = 0; j < projE.length; j++) {
+        const ps = projS[i], pe = projE[j];
+        for (let di = 0; di < 2; di++) {
+          const dir = di === 0 ? -1 : 1;   // 끝점에서 시작점 쪽으로 경계를 도는 방향
+          const arcLen = (((dir > 0 ? ps.u - pe.u : pe.u - ps.u) % info.perim) + info.perim) % info.perim;
+          const w = walkBoundary(info, pe.u, dir, arcLen);
+          const cand = { ps: ps, pe: pe, arcLen: arcLen, cost: pe.dist + arcLen + ps.dist, foldLen: w.foldLen, corners: w.corners };
+          if (!best || betterClosure(cand, best)) best = cand;
+        }
+      }
+    }
+    if (!best) return { error: 'far' };
+    const gentle = GENTLE_PX / L;
+    if (best.ps.dist <= gentle) stroke[0] = best.ps.q.slice();
+    if (best.pe.dist <= gentle) stroke[stroke.length - 1] = best.pe.q.slice();
+    const smooth = smoothOpenStroke(stroke, f);
+    const polyArr = smooth.map(function (p) { return [p[0], p[1]]; });
+    const push = function (p) {
+      const last = polyArr[polyArr.length - 1];
+      if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.05) polyArr.push([p[0], p[1]]);
+    };
+    if (best.pe.dist > gentle) push(best.pe.q);
+    best.corners.forEach(push);
+    if (best.ps.dist > gentle) push(best.ps.q);
+    if (polyArr.length < 4) return { error: 'small' };
+    return { poly: polyArr, cutPath: smooth };
+  }
+  // 손가락 떨림만 살짝 덜어 내는 아주 가벼운 평활 (끝점·종이 경계 위의 점은 그대로 둔다)
+  function smoothOpenStroke(arr, f) {
+    if (arr.length < 3) return arr.map(function (p) { return [p[0], p[1]]; });
+    const r = foldRect(f);
+    const onEdge = function (p) {
+      return p[0] <= r.x0 + 0.02 || p[0] >= r.x1 - 0.02 || p[1] <= r.y0 + 0.02 || p[1] >= r.y1 - 0.02;
+    };
+    const out = [arr[0].slice()];
+    for (let i = 1; i < arr.length - 1; i++) {
+      const a = arr[i - 1], b = arr[i], c = arr[i + 1];
+      if (onEdge(b)) { out.push([b[0], b[1]]); continue; }
+      out.push([a[0] * 0.25 + b[0] * 0.5 + c[0] * 0.25, a[1] * 0.25 + b[1] * 0.5 + c[1] * 0.25]);
+    }
+    out.push(arr[arr.length - 1].slice());
+    return out;
+  }
+
   /* ---------- 그리기 ---------- */
   function drawFullGhost() {
     setT();
@@ -86,11 +284,32 @@
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  // 접는 선 위에 놓인 변(접힌 자리)인지 — 접힌 자리는 오린 끝이 아니라서 테두리를 긋지 않는다
+  function onFoldLine(a, b) {
+    if (fold === 0) return false;
+    if (Math.abs(a[0]) < 0.05 && Math.abs(b[0]) < 0.05) return true;
+    if (fold === 2 && Math.abs(a[1]) < 0.05 && Math.abs(b[1]) < 0.05) return true;
+    return false;
+  }
+  function traceEdgesNoFold(c, polyArr) {
+    let pen = false;
+    const n = polyArr.length;
+    for (let i = 0; i < n; i++) {
+      const a = polyArr[i], b = polyArr[(i + 1) % n];
+      if (onFoldLine(a, b)) { pen = false; continue; }
+      if (!pen) { c.moveTo(a[0], a[1]); pen = true; }
+      c.lineTo(b[0], b[1]);
+    }
+  }
   function drawPaperFill(polyList, opts) {
     opts = opts || {};
     const build = function (c) {
       c.beginPath();
       for (const pl of polyList) tracePath(c, pl);
+    };
+    const buildEdges = function (c) {
+      c.beginPath();
+      for (const pl of polyList) traceEdgesNoFold(c, pl);
     };
     if (opts.shadow !== false) {
       ctx.save();
@@ -104,7 +323,7 @@
     }
     P.paintShape(ctx, build, paper, { grainScale: 1 / k, rule: opts.rule || 'nonzero' });
     ctx.save();
-    build(ctx);
+    buildEdges(ctx);
     ctx.lineJoin = 'round';
     ctx.lineWidth = 1.1 / L;
     ctx.strokeStyle = 'rgba(42,32,22,0.12)';
@@ -210,7 +429,7 @@
     // 끝점이 시작점 가까이 오면 닫힘 표시
     if (pts.length > 5) {
       const d = geo.dist(pts[pts.length - 1], pts[0]);
-      if (d < 11 / L) {
+      if (d < CLOSE_PX / L) {
         ctx.save();
         ctx.strokeStyle = 'rgba(200,67,57,0.9)';
         ctx.lineWidth = 2 / L;
@@ -222,11 +441,17 @@
     }
   }
   function drawReady() {
-    // 접힌 상태: 거울 미리보기 + 오린 선
+    // 접힌 상태: 사용자가 실제로 그린 오린 선 + 거울 미리보기만 보여 준다
+    // (접는 선·가장자리로 닫히는 부분은 종이의 윤곽이라 가짜 선을 긋지 않는다)
     setT();
     const ink = 'rgba(53,50,47,0.86)';
-    mirrorCopies(poly).forEach(function (m) { strokeClosed(m, 2.2, ink, 0.24); });
-    strokeClosed(poly, 2.4, ink, 1);
+    if (cutIsLoop()) {
+      mirrorCopies(poly).forEach(function (m) { strokeClosed(m, 2.2, ink, 0.24); });
+      strokeClosed(poly, 2.4, ink, 1);
+    } else {
+      mirrorCopies(cutPath).forEach(function (m) { strokeOpen(m, 2.2, ink, 0.24); });
+      strokeOpen(cutPath, 2.4, ink, 1);
+    }
   }
   function drawCutting(t) {
     const fr = foldRect(fold);
@@ -240,27 +465,13 @@
     ctx.fillStyle = 'rgba(40,32,22,0.13)';
     ctx.fill('evenodd');
     ctx.restore();
-    // 오린 선: 아직 안 간 곳은 먹선, 지나간 곳은 오려진 홈
+    // 오린 선: 아직 안 간 곳은 먹선, 지나간 곳은 오려진 홈 (사용자가 그린 선만)
     ctx.save();
     setT();
-    strokeClosed(poly, 2.4, 'rgba(53,50,47,0.88)', 0.9);
+    if (cutIsLoop()) strokeClosed(poly, 2.4, 'rgba(53,50,47,0.88)', 0.9);
+    else strokeOpen(cutPath, 2.4, 'rgba(53,50,47,0.88)', 0.9);
     // 지나간 구간
-    const total = geo.polyLength(poly);
-    const dNow = total * t;
-    const trav = [];
-    let acc = 0;
-    trav.push(poly[0]);
-    for (let i = 0, n = poly.length; i < n; i++) {
-      const a = poly[i], b = poly[(i + 1) % n];
-      const seg = geo.dist(a, b);
-      if (acc + seg <= dNow) trav.push(b);
-      else {
-        const f = seg > 0 ? (dNow - acc) / seg : 0;
-        trav.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
-        break;
-      }
-      acc += seg;
-    }
+    const trav = cutTravelPoints(t);
     strokeOpen(trav, 2.6, 'rgba(250,246,238,0.95)', 1);
     strokeOpen(trav, 0.7, 'rgba(53,50,47,0.35)', 0.5);
     ctx.restore();
@@ -294,9 +505,10 @@
     ctx.restore();
     P.paintShape(ctx, buildScrap, paper, { grainScale: 1 / k, rule: 'evenodd' });
     ctx.restore();
-    // 오린 자리 가장자리
+    // 오린 자리 가장자리 (오린 선만 밝게)
     setT();
-    strokeClosed(poly, 2.2, 'rgba(250,246,238,0.85)', 0.9);
+    if (cutIsLoop()) strokeClosed(poly, 2.2, 'rgba(250,246,238,0.85)', 0.9);
+    else strokeOpen(cutPath, 2.2, 'rgba(250,246,238,0.85)', 0.9);
   }
   function drawUnfold(t) {
     let parts;
@@ -378,8 +590,7 @@
     if (!isOpen || !anim) return;
     const t = clamp01((now - anim.t0) / anim.dur);
     if (anim.kind === 'cut') {
-      const total = geo.polyLength(poly);
-      const pt = geo.pointAtLength(poly, total * t);
+      const pt = cutPointAt(cutTravelLength() * t);
       setScissor(pt.x, pt.y, pt.ang);
       if (t >= 1) {
         hideScissor();
@@ -428,10 +639,10 @@
     if (phase !== 'ready' || !poly) return;
     polys = buildResultPolys();
     phase = 'cutting';
-    const total = geo.polyLength(poly);
+    const total = cutTravelLength();
     const dur = Math.max(1150, Math.min(2200, total * 3.4));
     anim = { kind: 'cut', t0: performance.now(), dur: dur };
-    const p0 = geo.pointAtLength(poly, 0);
+    const p0 = cutPointAt(0);
     showScissor();
     setScissor(p0.x, p0.y, p0.ang);
     updateUI();
@@ -477,15 +688,45 @@
     finishDrawing();
   }
   function finishDrawing() {
+    tipMsg = null;
     if (pts.length >= 4) {
-      // 끝점이 시작점 근처면 붙여서 닫기
-      if (geo.dist(pts[pts.length - 1], pts[0]) < 12 / L) pts.pop();
-      const sm = geo.chaikinClosed(pts, 2);
-      const ar = Math.abs(geo.area(sm));
-      if (ar >= 60) {
-        poly = sm;
+      const start = pts[0], end = pts[pts.length - 1];
+      if (geo.dist(end, start) < CLOSE_PX / L) {
+        // 시작점 근처로 돌아와 스스로 닫은 모양 — 그린 선 그대로 오림
+        const arr = pts.slice();
+        if (geo.dist(arr[arr.length - 1], arr[0]) < POP_PX / L) arr.pop();
+        const sm = geo.chaikinClosed(arr, 2);
+        if (arr.length >= 3 && Math.abs(geo.area(sm)) >= 60) {
+          poly = sm;
+          cutPath = null;
+          cutClosed = true;
+          pts = [];
+          phase = 'ready';
+          updateUI();
+          draw();
+          return;
+        }
+      } else {
+        // 열린 오린 선 — 시작과 끝을 대각선으로 잇지 않고, 종이 경계(접는 선·가장자리)를 따라 닫는다
+        const piece = buildOpenPiece(pts, fold);
+        if (piece.poly && Math.abs(geo.area(piece.poly)) >= 60) {
+          poly = piece.poly;
+          cutPath = piece.cutPath;
+          cutClosed = false;
+          pts = [];
+          phase = 'ready';
+          updateUI();
+          draw();
+          return;
+        }
+        tipMsg = piece.error === 'touch' || piece.error === 'far'
+          ? (fold === 0 ? '끝과 시작이 닿거나, 끝이 종이 가장자리에 닿게 그려 주세요' : '끝과 시작이 닿거나, 끝이 접는 선·가장자리에 닿게 그려 주세요')
+          : '조금 더 크게 그려 주세요';
         pts = [];
-        phase = 'ready';
+        poly = null;
+        cutPath = null;
+        cutClosed = false;
+        phase = 'draw';
         updateUI();
         draw();
         return;
@@ -493,8 +734,10 @@
     }
     pts = [];
     poly = null;
+    cutPath = null;
+    cutClosed = false;
     phase = 'draw';
-    tipMsg = '조금 더 크게 그려 주세요';
+    tipMsg = tipMsg || '조금 더 크게 그려 주세요';
     updateUI();
     draw();
   }
@@ -534,6 +777,8 @@
     anim = null;
     pts = [];
     poly = null;
+    cutPath = null;
+    cutClosed = false;
     polys = null;
     drawing = false;
     activePointer = null;
@@ -640,5 +885,5 @@
     setTimeout(function () { if (isOpen) resize(); }, 0);
   }
 
-  MT.Cutter = { init: init, open: open, close: close, isOpen: function () { return isOpen; }, _state: function () { return { phase: phase, fold: fold, poly: poly, polys: polys, paper: paper }; } };
+  MT.Cutter = { init: init, open: open, close: close, isOpen: function () { return isOpen; }, _state: function () { return { phase: phase, fold: fold, poly: poly, cutPath: cutPath, cutClosed: cutClosed, polys: polys, paper: paper }; } };
 })();
