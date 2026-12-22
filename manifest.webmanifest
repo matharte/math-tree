@@ -1,7 +1,7 @@
 {
-  "name": "대칭 트리 만들기 — 크리스마스 종이공예",
-  "short_name": "대칭 트리",
-  "description": "색종이를 접어 싹둑 오리고, 반만 그려 대칭 오너먼트를 만들고, 도형 조각으로 크리스마스 트리를 꾸미는 종이공예 웹앱",
+  "name": "Snip Snip — 종이공예",
+  "short_name": "Snip Snip",
+  "description": "색종이를 접어 싹둑 오리고, 반만 그려 선대칭으로 붙이고, 도형 조각으로 자유롭게 꾸미는 종이공예 웹앱",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
