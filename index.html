@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=20261222-1">
+  <link rel="stylesheet" href="css/style.css?v=20261222-v2">
 </head>
 <body>
 
@@ -63,17 +63,20 @@
 
   <div class="strip" role="toolbar" aria-label="보기 설정">
     <button type="button" class="pill" id="pill-bg"><span class="pill-swatch" id="pill-bg-swatch"></span>바탕지</button>
-    <button type="button" class="pill toggle" id="pill-guide" aria-pressed="false">대칭 안내선</button>
-    <button type="button" class="pill toggle" id="pill-count" aria-pressed="false">도형 개수</button>
-    <button type="button" class="pill toggle" id="pill-snap" aria-pressed="true">각도 15°</button>
   </div>
 
   <main class="stage-area" id="stage-area">
-    <div class="poster" id="poster">
-      <canvas id="stage" width="1080" height="1920" aria-label="종이공예 트리 작품 캔버스"></canvas>
-      <div class="empty-hint" id="empty-hint">
-        <span class="empty-mark" aria-hidden="true"></span>
-        <p>도형을 골라 트리를 꾸며 보세요</p>
+    <div class="stage-col">
+      <div class="poster" id="poster">
+        <canvas id="stage" width="1080" height="1920" aria-label="종이공예 트리 작품 캔버스"></canvas>
+        <div class="empty-hint" id="empty-hint">
+          <span class="empty-mark" aria-hidden="true"></span>
+          <p>도형을 골라 트리를 꾸며 보세요</p>
+        </div>
+      </div>
+      <div class="counts" id="counts" role="status" aria-label="사용한 도형 개수" hidden>
+        <span class="counts-label">사용한 도형</span>
+        <span class="counts-list" id="counts-list"></span>
       </div>
     </div>
   </main>
@@ -99,10 +102,10 @@
       <h2>도형 조각</h2>
       <button type="button" class="icon-btn sheet-close" data-close aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
-    <p class="sheet-note">색종이를 고르고 조각을 누르면 캔버스에 붙어요.</p>
-    <div id="tray-paper"></div>
+    <p class="sheet-note">조각을 누르면 붙어요. 색종이는 아래에서 골라요.</p>
     <div class="shape-grid" id="shape-grid"></div>
-    <p class="sheet-foot">붙인 조각은 손가락으로 옮기고, 모서리를 끌어 크기와 각도를 바꿔요. 15°마다 살짝 맞춰져요.</p>
+    <p class="sheet-foot">붙인 조각은 끌어서 옮기고, 모서리로 크기·각도를 바꿔요.</p>
+    <div id="tray-paper"></div>
   </aside>
 
   <section class="sheet small-sheet" id="sheet-bg" aria-label="바탕지">
@@ -218,10 +221,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/patterns.js?v=20261222-1"></script>
-<script src="js/canvas.js?v=20261222-1"></script>
-<script src="js/cutter.js?v=20261222-1"></script>
-<script src="js/ornament.js?v=20261222-1"></script>
-<script src="js/app.js?v=20261222-1"></script>
+<script src="js/patterns.js?v=20261222-v2"></script>
+<script src="js/canvas.js?v=20261222-v2"></script>
+<script src="js/cutter.js?v=20261222-v2"></script>
+<script src="js/ornament.js?v=20261222-v2"></script>
+<script src="js/app.js?v=20261222-v2"></script>
 </body>
 </html>
