@@ -4,18 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>수학 트리 — 크리스마스 종이공예</title>
+  <title>대칭 트리 만들기 — 크리스마스 종이공예</title>
   <meta name="description" content="색종이를 접어 싹둑 오리고, 반만 그려 대칭 오너먼트를 만들고, 도형 조각으로 크리스마스 트리를 꾸미는 종이공예 웹앱. 모든 작업은 이 기기 안에서만 이루어져요.">
   <meta name="theme-color" content="#EAE3D4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="수학 트리">
+  <meta name="apple-mobile-web-app-title" content="대칭 트리 만들기">
   <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=20261222-v3">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/style.css?v=20261222-v4">
 </head>
 <body>
 
@@ -45,7 +47,10 @@
 
 <div id="app">
   <header class="topbar">
-    <div class="brand">
+    <div class="ig-row">
+      <a class="ig-link" href="https://www.instagram.com/math__arte/" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 Math__Arte (새 창에서 열기)" title="인스타그램 Math__Arte"><svg class="ig-ic" aria-hidden="true"><use href="#i-ig"/></svg><span>Math__Arte</span></a>
+    </div>
+    <div class="title-row">
       <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
         <path d="M14 3.2 6.4 13.6h4L5.2 20.8h17.6l-5.2-7.2h4z" fill="#2F5D46"/>
         <rect x="12.6" y="20.6" width="2.8" height="4.2" rx="0.8" fill="#6E4E3A"/>
@@ -53,18 +58,17 @@
         <circle cx="15.8" cy="18" r="1.05" fill="#C84339"/>
         <circle cx="11.6" cy="10.4" r="0.9" fill="#F6F0E4"/>
       </svg>
-      <span class="brand-name">수학 트리</span>
-      <a class="ig-link" href="https://www.instagram.com/math__arte/" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 @math__arte (새 창에서 열기)" title="인스타그램 @math__arte"><svg class="ig-ic" aria-hidden="true"><use href="#i-ig"/></svg><span>@math__arte</span></a>
+      <h1 class="brand-name">대칭 트리 만들기</h1>
     </div>
+  </header>
+
+  <div class="strip" role="toolbar" aria-label="바탕지 · 편집">
+    <button type="button" class="pill" id="pill-bg"><span class="pill-swatch" id="pill-bg-swatch"></span>바탕지</button>
     <div class="top-actions">
       <button type="button" id="btn-undo" class="icon-btn" aria-label="실행 취소" title="실행 취소"><svg class="ic"><use href="#i-undo"/></svg></button>
       <button type="button" id="btn-redo" class="icon-btn" aria-label="다시 하기" title="다시 하기"><svg class="ic"><use href="#i-redo"/></svg></button>
       <button type="button" id="btn-clear" class="text-btn">전체 지우기</button>
     </div>
-  </header>
-
-  <div class="strip" role="toolbar" aria-label="보기 설정">
-    <button type="button" class="pill" id="pill-bg"><span class="pill-swatch" id="pill-bg-swatch"></span>바탕지</button>
   </div>
 
   <main class="stage-area" id="stage-area">
@@ -222,10 +226,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/patterns.js?v=20261222-v3"></script>
-<script src="js/canvas.js?v=20261222-v3"></script>
-<script src="js/cutter.js?v=20261222-v3"></script>
-<script src="js/ornament.js?v=20261222-v3"></script>
-<script src="js/app.js?v=20261222-v3"></script>
+<script src="js/patterns.js?v=20261222-v4"></script>
+<script src="js/canvas.js?v=20261222-v4"></script>
+<script src="js/cutter.js?v=20261222-v4"></script>
+<script src="js/ornament.js?v=20261222-v4"></script>
+<script src="js/app.js?v=20261222-v4"></script>
 </body>
 </html>
