@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=20261222-v2">
+  <link rel="stylesheet" href="css/style.css?v=20261222-v3">
 </head>
 <body>
 
@@ -39,6 +39,7 @@
     <symbol id="i-fold2" viewBox="0 0 24 24"><path d="M12 5h6.4a1.1 1.1 0 0 1 1.1 1.1V12H12z"/><path d="M12 3v18M3 12h18" stroke-dasharray="2 2.2"/><path d="M9.2 8.2 4.4 12l4.8 3.8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 6.5"/></symbol>
     <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.6"/><path d="M12 10.6V20"/></symbol>
+    <symbol id="i-ig" viewBox="0 0 24 24"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.8"/><circle cx="12" cy="12" r="3.7"/><circle cx="16.9" cy="7.1" r="1.05" fill="currentColor" stroke="none"/></symbol>
   </defs>
 </svg>
 
@@ -53,6 +54,7 @@
         <circle cx="11.6" cy="10.4" r="0.9" fill="#F6F0E4"/>
       </svg>
       <span class="brand-name">수학 트리</span>
+      <a class="ig-link" href="https://www.instagram.com/math__arte/" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 @math__arte (새 창에서 열기)" title="인스타그램 @math__arte"><svg class="ig-ic" aria-hidden="true"><use href="#i-ig"/></svg><span>@math__arte</span></a>
     </div>
     <div class="top-actions">
       <button type="button" id="btn-undo" class="icon-btn" aria-label="실행 취소" title="실행 취소"><svg class="ic"><use href="#i-undo"/></svg></button>
@@ -102,10 +104,9 @@
       <h2>도형 조각</h2>
       <button type="button" class="icon-btn sheet-close" data-close aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
-    <p class="sheet-note">조각을 누르면 붙어요. 색종이는 아래에서 골라요.</p>
+    <p class="sheet-note">조각을 누르면 붙어요. 색·무늬는 캔버스에서 바꿀 수 있어요.</p>
     <div class="shape-grid" id="shape-grid"></div>
     <p class="sheet-foot">붙인 조각은 끌어서 옮기고, 모서리로 크기·각도를 바꿔요.</p>
-    <div id="tray-paper"></div>
   </aside>
 
   <section class="sheet small-sheet" id="sheet-bg" aria-label="바탕지">
@@ -221,10 +222,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/patterns.js?v=20261222-v2"></script>
-<script src="js/canvas.js?v=20261222-v2"></script>
-<script src="js/cutter.js?v=20261222-v2"></script>
-<script src="js/ornament.js?v=20261222-v2"></script>
-<script src="js/app.js?v=20261222-v2"></script>
+<script src="js/patterns.js?v=20261222-v3"></script>
+<script src="js/canvas.js?v=20261222-v3"></script>
+<script src="js/cutter.js?v=20261222-v3"></script>
+<script src="js/ornament.js?v=20261222-v3"></script>
+<script src="js/app.js?v=20261222-v3"></script>
 </body>
 </html>
