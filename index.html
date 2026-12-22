@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>Snip Snip — 종이공예</title>
-  <meta name="description" content="색종이를 접어 싹둑 오리고, 반만 그려 선대칭으로 붙이고, 도형 조각으로 자유롭게 꾸미는 종이공예 웹앱. 모든 작업은 이 기기 안에서만 이루어져요.">
+  <meta name="description" content="색종이를 싹둑 자유롭게 오리고, 접어서 싹둑 대칭으로 오리고, 도형 조각으로 꾸미는 종이공예 웹앱. 모든 작업은 이 기기 안에서만 이루어져요.">
   <meta name="theme-color" content="#EAE3D4">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261222-v6">
+  <link rel="stylesheet" href="css/style.css?v=20261222-v7">
 </head>
 <body>
 
@@ -28,7 +28,7 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-shapes" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><circle cx="17" cy="7.5" r="3.5"/><path d="M7.5 13.2 11 20H4z"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
     <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6.2" cy="6.4" r="2.7"/><circle cx="6.2" cy="17.6" r="2.7"/><path d="M8.4 7.8 20 16.6M8.4 16.2 20 7.4"/></symbol>
-    <symbol id="i-ornament" viewBox="0 0 24 24"><path d="M12 3.5v17" stroke-dasharray="2.2 2.6"/><path d="M12 18.2c-3.7-2.5-6-4.9-6.2-7.8A3.4 3.4 0 0 1 12 8.4"/><path d="M12 18.2c3.7-2.5 6-4.9 6.2-7.8A3.4 3.4 0 0 0 12 8.4" stroke-dasharray="2.2 2.4"/></symbol>
+    <symbol id="i-fold-snip" viewBox="0 0 24 24"><path d="M12.5 5.2h5a1.2 1.2 0 0 1 1.2 1.2v11.2a1.2 1.2 0 0 1-1.2 1.2h-5z"/><path d="M12.5 3.4v17.2" stroke-dasharray="2 2.2"/><circle cx="5.2" cy="8.7" r="1.8"/><circle cx="5.2" cy="15.3" r="1.8"/><path d="M6.9 9.9 11.6 13M6.9 14.1 11.6 11"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5L16.5 11"/><path d="M5 19.5h14"/></symbol>
     <symbol id="i-front" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3.2"/><path d="M12 16V8m0 0-3 3m3-3 3 3"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3.2"/><path d="M12 8v8m0 0-3-3m3 3 3-3"/></symbol>
@@ -36,7 +36,6 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 5.5h-9a2 2 0 0 0-2 2v9"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="4.5"/><path d="M4.9 14.6 14.6 4.9"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="m6.8 7 .9 12.2h8.6L17.2 7"/></symbol>
-    <symbol id="i-fold0" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.6"/><path d="M12 3v18" stroke-dasharray="2 2.2"/></symbol>
     <symbol id="i-fold1" viewBox="0 0 24 24"><path d="M12 5h6.4a1.1 1.1 0 0 1 1.1 1.1v11.8a1.1 1.1 0 0 1-1.1 1.1H12z"/><path d="M12 3v18" stroke-dasharray="2 2.2"/><path d="M9.2 12H4.2m0 0 2.2-2.2M4.2 12l2.2 2.2"/></symbol>
     <symbol id="i-fold2" viewBox="0 0 24 24"><path d="M12 5h6.4a1.1 1.1 0 0 1 1.1 1.1V12H12z"/><path d="M12 3v18M3 12h18" stroke-dasharray="2 2.2"/><path d="M9.2 8.2 4.4 12l4.8 3.8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 6.5"/></symbol>
@@ -92,8 +91,8 @@
 
   <nav class="dock" aria-label="도구">
     <button type="button" class="dock-btn" id="dock-tray"><svg class="ic"><use href="#i-shapes"/></svg><span>도형</span></button>
-    <button type="button" class="dock-btn" id="dock-cutter"><svg class="ic"><use href="#i-scissors"/></svg><span>접어서 싹둑</span></button>
-    <button type="button" class="dock-btn" id="dock-ornament"><svg class="ic"><use href="#i-ornament"/></svg><span>선대칭</span></button>
+    <button type="button" class="dock-btn" id="dock-snip"><svg class="ic"><use href="#i-scissors"/></svg><span>싹둑</span></button>
+    <button type="button" class="dock-btn" id="dock-cutter"><svg class="ic"><use href="#i-fold-snip"/></svg><span>접어서 싹둑</span></button>
     <button type="button" class="dock-btn dock-primary" id="dock-save"><svg class="ic"><use href="#i-download"/></svg><span>저장</span></button>
   </nav>
 
@@ -145,7 +144,6 @@
         <span class="head-side"></span>
       </header>
       <div class="fold-row" role="group" aria-label="색종이 접기">
-        <button type="button" class="fold-btn" data-fold="0" aria-pressed="false"><svg class="ic"><use href="#i-fold0"/></svg><span>펼친 상태</span></button>
         <button type="button" class="fold-btn is-on" data-fold="1" aria-pressed="true"><svg class="ic"><use href="#i-fold1"/></svg><span>1번 접기</span></button>
         <button type="button" class="fold-btn" data-fold="2" aria-pressed="false"><svg class="ic"><use href="#i-fold2"/></svg><span>2번 접기</span></button>
       </div>
@@ -168,26 +166,26 @@
       </div>
       <div class="studio-actions">
         <button type="button" class="btn-ghost" id="cutter-redraw">다시 그리기</button>
-        <button type="button" class="btn-ghost" id="cutter-refold" hidden>접힌 채 다시 보기</button>
         <button type="button" class="btn-primary" id="cutter-cut" disabled>가위로 자르기</button>
+        <button type="button" class="btn-ghost toggle-btn is-on" id="cutter-ring" aria-pressed="true" hidden><svg class="ic"><use href="#i-ring"/></svg><span>고리 달기</span></button>
         <button type="button" class="btn-primary" id="cutter-add" hidden>캔버스에 붙이기</button>
       </div>
       <div class="pbar-mount" id="cutter-paper"></div>
     </div>
   </section>
 
-  <!-- ============ 선대칭 ============ -->
-  <section class="modal" id="modal-ornament" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="ornament-title">
+  <!-- ============ 싹둑 (펼친 색종이 자유 오리기) ============ -->
+  <section class="modal" id="modal-snip" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="snip-title">
     <div class="modal-card studio-card">
       <header class="modal-head">
         <button type="button" class="icon-btn" data-close aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
-        <h2 id="ornament-title">선대칭</h2>
+        <h2 id="snip-title">싹둑</h2>
         <span class="head-side"></span>
       </header>
-      <p class="studio-tip" id="ornament-tip">접는 선 한쪽만 그려 보세요 — 반대쪽은 저절로 생겨요</p>
-      <div class="studio-canvas-wrap" id="ornament-wrap">
-        <canvas id="ornament-canvas" aria-label="반쪽을 그리는 선대칭 판"></canvas>
-        <div class="scissor" id="ornament-scissor" aria-hidden="true">
+      <p class="studio-tip" id="snip-tip">색종이에 원하는 모양을 손가락으로 그려 주세요</p>
+      <div class="studio-canvas-wrap" id="snip-wrap">
+        <canvas id="snip-canvas" aria-label="색종이 오리기 판"></canvas>
+        <div class="scissor" id="snip-scissor" aria-hidden="true">
           <svg viewBox="0 0 48 48">
             <g class="sc-half sc-a">
               <circle cx="7.6" cy="11.8" r="4.3"/>
@@ -202,12 +200,11 @@
         </div>
       </div>
       <div class="studio-actions">
-        <button type="button" class="btn-ghost" id="ornament-redraw">다시 그리기</button>
-        <button type="button" class="btn-primary" id="ornament-cut" disabled>가위로 자르기</button>
-        <button type="button" class="btn-ghost toggle-btn is-on" id="ornament-ring" aria-pressed="true" hidden><svg class="ic"><use href="#i-ring"/></svg><span>고리 달기</span></button>
-        <button type="button" class="btn-primary" id="ornament-add" hidden disabled>캔버스에 붙이기</button>
+        <button type="button" class="btn-ghost" id="snip-redraw">다시 그리기</button>
+        <button type="button" class="btn-primary" id="snip-cut" disabled>가위로 자르기</button>
+        <button type="button" class="btn-primary" id="snip-add" hidden>캔버스에 붙이기</button>
       </div>
-      <div class="pbar-mount" id="ornament-paper"></div>
+      <div class="pbar-mount" id="snip-paper"></div>
     </div>
   </section>
 
@@ -234,10 +231,9 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/patterns.js?v=20261222-v6"></script>
-<script src="js/canvas.js?v=20261222-v6"></script>
-<script src="js/cutter.js?v=20261222-v6"></script>
-<script src="js/ornament.js?v=20261222-v6"></script>
-<script src="js/app.js?v=20261222-v6"></script>
+<script src="js/patterns.js?v=20261222-v7"></script>
+<script src="js/canvas.js?v=20261222-v7"></script>
+<script src="js/cutter.js?v=20261222-v7"></script>
+<script src="js/app.js?v=20261222-v7"></script>
 </body>
 </html>

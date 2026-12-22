@@ -1,7 +1,7 @@
 {
   "name": "Snip Snip — 종이공예",
   "short_name": "Snip Snip",
-  "description": "색종이를 접어 싹둑 오리고, 반만 그려 선대칭으로 붙이고, 도형 조각으로 자유롭게 꾸미는 종이공예 웹앱",
+  "description": "색종이를 싹둑 자유롭게 오리고, 접어서 싹둑 대칭으로 오리고, 도형 조각으로 꾸미는 종이공예 웹앱",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
