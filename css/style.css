@@ -13,7 +13,8 @@
   --cherry: #C84339;
   --gold: #D4A843;
   --shadow-paper: 0 1px 2px rgba(55, 42, 28, 0.16), 0 14px 34px rgba(55, 42, 28, 0.22);
-  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, sans-serif;
+  --font: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", system-ui, -apple-system, sans-serif;
+  --poster-w: 330px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -53,31 +54,35 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 }
 
 .topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px 4px;
+  display: flex; flex-direction: column; align-items: stretch;
+  padding: 10px 16px 0;
   flex: none;
 }
-.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.brand-mark { width: 27px; height: 27px; display: block; flex: none; }
-.brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
-/* 제목 옆 인스타그램 링크 — 조용한 선그림 카메라 아이콘 + 핸들 */
+/* 우상단 인스타그램 링크 — 제목 줄 위 오른쪽에 조용히 */
+.ig-row { display: flex; justify-content: flex-end; align-items: center; }
 .ig-link {
-  display: inline-flex; align-items: center; gap: 4px;
-  margin-left: 1px; padding: 5px 4px 5px 9px;
-  border-left: 1px solid rgba(53, 50, 47, 0.16);
-  border-radius: 0 8px 8px 0;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 0 3px 8px;
   color: #6E655B; text-decoration: none;
-  font-size: 11px; font-weight: 500; letter-spacing: 0.005em; line-height: 1.2;
+  font-size: 11.5px; font-weight: 400; letter-spacing: 0.005em; line-height: 1.3;
   white-space: nowrap; flex: none;
   transition: color 0.15s ease;
 }
 .ig-link:hover { color: var(--ink); }
 .ig-link:hover span { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
-.ig-link:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px; }
+.ig-link:focus-visible { outline: 2px solid var(--pine); outline-offset: 1px; border-radius: 4px; }
 .ig-ic { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.top-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+
+/* 가운데 제목 — 크리스마스 트리 아이콘 + 가볍고 공기 있는 고딕 */
+.title-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; margin-top: 2px; }
+.brand-mark { width: 27px; height: 27px; display: block; flex: none; }
+.brand-name {
+  margin: 0;
+  font-size: 18px; font-weight: 400; letter-spacing: 0.015em; line-height: 1.25;
+  color: var(--ink); white-space: nowrap;
+}
+
+.top-actions { display: flex; align-items: center; gap: 1px; flex: none; }
 .icon-btn {
   width: 38px; height: 38px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -89,34 +94,38 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 .icon-btn:disabled { opacity: 0.28; cursor: default; }
 .icon-btn:disabled:hover { background: transparent; }
 .icon-btn .ic { width: 21px; height: 21px; }
+.top-actions .icon-btn { width: 34px; height: 34px; color: #46423D; }
+.top-actions .icon-btn .ic { width: 20px; height: 20px; }
 .text-btn {
-  border: 0; background: transparent; font-size: 12.5px; font-weight: 500; color: var(--muted);
-  padding: 8px 8px; border-radius: 8px; cursor: pointer; letter-spacing: -0.01em;
+  border: 0; background: transparent; font-size: 13px; font-weight: 400; color: var(--muted);
+  padding: 8px 2px 8px 7px; border-radius: 8px; cursor: pointer; letter-spacing: -0.01em; line-height: 1.2;
 }
-.text-btn:hover { color: var(--cherry); background: rgba(200, 67, 57, 0.07); }
-.text-btn:disabled { opacity: 0.35; cursor: default; }
-.text-btn:disabled:hover { color: var(--muted); background: transparent; }
+.text-btn:hover { color: var(--cherry); }
+.text-btn:disabled { opacity: 0.42; cursor: default; }
+.text-btn:disabled:hover { color: var(--muted); }
 
+/* 두 번째 줄 도구 모음 — 왼쪽 바탕지 · 오른쪽 되돌리기/전체 지우기, 종이 너비에 맞춤 */
 .strip {
-  display: flex; gap: 7px; align-items: center;
-  padding: 4px 14px 8px;
-  overflow-x: auto; flex: none;
-  scrollbar-width: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: min(100%, var(--poster-w, 330px));
+  margin: 10px auto 5px;
+  padding: 0;
+  flex: none;
 }
-.strip::-webkit-scrollbar { display: none; }
 .pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 31px; padding: 0 12px;
-  border: 1px solid var(--line); border-radius: 999px;
-  background: rgba(250, 247, 240, 0.78);
-  font-size: 12px; font-weight: 500; color: var(--ink-soft);
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 13px 0 11px;
+  border: 1px solid rgba(53, 50, 47, 0.16); border-radius: 999px;
+  background: rgba(252, 249, 243, 0.9);
+  font-size: 13px; font-weight: 500; color: var(--ink-soft);
   white-space: nowrap; cursor: pointer; letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(55, 42, 28, 0.05);
 }
 .pill:hover { background: var(--ivory); }
 .pill.is-on { background: var(--ink); border-color: var(--ink); color: #F7F2E7; }
 .pill-swatch {
-  width: 14px; height: 14px; border-radius: 50%; display: inline-block;
-  border: 1px solid rgba(53, 50, 47, 0.22);
+  width: 15px; height: 15px; border-radius: 50%; display: inline-block;
+  border: 1.5px solid rgba(53, 50, 47, 0.28);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
@@ -527,8 +536,9 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "top side" "strip side" "stage side" "dock side";
   }
-  .topbar { grid-area: top; padding: 16px 24px 4px; }
-  .strip { grid-area: strip; padding: 4px 24px 8px; }
+  .topbar { grid-area: top; padding: 14px 24px 0; }
+  .brand-name { font-size: 19px; }
+  .strip { grid-area: strip; margin: 10px auto 6px; padding: 0; }
   .stage-area { grid-area: stage; }
   .dock { grid-area: dock; }
 
@@ -607,17 +617,18 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
   .sheet.small-sheet { left: calc(50% - 186px); }
 }
 
-/* 작은 화면: 제목·인스타 링크·되돌리기·전체 지우기를 한 줄에 여유 있게 */
+/* 작은 화면: 두 번째 줄 도구가 좁은 종이 너비에서도 한 줄에 여유 있게 */
 @media (max-width: 400px) {
-  .topbar { padding-left: 11px; padding-right: 10px; gap: 4px; }
-  .brand { gap: 6px; }
-  .brand-mark { width: 25px; height: 25px; }
-  .brand-name { font-size: 15px; }
-  .ig-link { font-size: 10.5px; gap: 3px; padding: 5px 2px 5px 7px; margin-left: 0; }
+  .topbar { padding-left: 14px; padding-right: 14px; }
+  .ig-link { font-size: 11px; gap: 4px; }
   .ig-ic { width: 12px; height: 12px; }
-  .top-actions { gap: 0; }
-  .top-actions .icon-btn { width: 34px; height: 36px; }
-  .text-btn { font-size: 12px; padding: 8px 5px; }
+  .title-row { gap: 7px; }
+  .brand-mark { width: 25px; height: 25px; }
+  .brand-name { font-size: 17px; }
+  .pill { height: 31px; padding: 0 11px 0 9px; font-size: 12.5px; gap: 6px; }
+  .pill-swatch { width: 14px; height: 14px; }
+  .top-actions .icon-btn { width: 32px; height: 34px; }
+  .text-btn { font-size: 12.5px; padding: 8px 1px 8px 5px; }
 }
 
 /* 아주 작은 화면 */
