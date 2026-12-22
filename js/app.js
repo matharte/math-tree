@@ -265,16 +265,21 @@
   }
 
   /* ---------- 이미지 저장 ---------- */
+  function showExportFallback() {
+    // 공유 저장(navigator.share files)을 지원하지 않는 브라우저: 버튼 대신 길게 눌러 저장 안내
+    $('btn-share').hidden = true;
+    $('export-note').hidden = false;
+  }
   function openExport() {
     closeSheets();
     const modal = $('modal-export');
     const img = $('export-img');
     const shareBtn = $('btn-share');
     exportFile = null;
-    shareBtn.hidden = true;
+    shareBtn.hidden = false;
+    shareBtn.disabled = true;
+    $('export-note').hidden = true;
     const prev = $('export-preview');
-    const dlBtn = $('btn-download');
-    dlBtn.disabled = true;
     exportUrl = null;
     prev.classList.add('is-loading');
     img.removeAttribute('src');
@@ -284,18 +289,18 @@
       setTimeout(function () {
         const canvas = Stage.renderExport();
         const done = function (blob) {
-          if (!blob) { toast('이미지를 만들지 못했어요'); prev.classList.remove('is-loading'); return; }
+          if (!blob) { toast('이미지를 만들지 못했어요'); prev.classList.remove('is-loading'); showExportFallback(); return; }
           if (exportUrl) URL.revokeObjectURL(exportUrl);
           exportBlob = blob;
           exportUrl = URL.createObjectURL(blob);
           img.src = exportUrl;
           prev.classList.remove('is-loading');
-          dlBtn.disabled = false;
           try {
             exportFile = new File([blob], 'math-tree.png', { type: 'image/png' });
           } catch (e) { exportFile = null; }
           const canShare = !!(exportFile && navigator.canShare && navigator.share && navigator.canShare({ files: [exportFile] }));
-          shareBtn.hidden = !canShare;
+          if (canShare) shareBtn.disabled = false;
+          else showExportFallback();
         };
         if (canvas.toBlob) {
           canvas.toBlob(done, 'image/png');
@@ -304,21 +309,10 @@
           img.src = url;
           exportUrl = url;
           prev.classList.remove('is-loading');
-          dlBtn.disabled = false;
+          showExportFallback();
         }
       }, 30);
     });
-  }
-  function doDownload() {
-    if (!exportUrl) return;
-    const a = document.createElement('a');
-    a.href = exportUrl;
-    a.download = 'math-tree.png';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    toast('math-tree.png 로 저장했어요');
   }
   function doShare() {
     if (!exportFile) return;
@@ -420,7 +414,6 @@
     });
 
     // 내보내기 모달
-    $('btn-download').addEventListener('click', doDownload);
     $('btn-share').addEventListener('click', doShare);
     $('modal-export').querySelectorAll('[data-close]').forEach(function (b) {
       b.addEventListener('click', function () { closeModal('modal-export'); });
