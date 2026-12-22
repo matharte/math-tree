@@ -9,7 +9,8 @@
   const $ = function (id) { return document.getElementById(id); };
   const mqDesktop = window.matchMedia('(min-width: 1024px)');
 
-  let trayBar = null, pieceBar = null;
+  let pieceBar = null;
+  // 도형 시트에는 색·무늬 설정이 없다 — 마지막으로 쓰던 색종이(기본: 파인 도트)로 조각을 붙인다
   let uiPaper = P.normalizePaper({ color: 'pine', pattern: 'dot', pcolor: 'white', pscale: 1 });
   let currentSheet = null;
   let sheetOnClose = null;
@@ -177,7 +178,7 @@
       b.dataset.shape = sh.id;
       b.innerHTML = '<canvas></canvas><span>' + sh.name + '</span>';
       b.addEventListener('click', function () {
-        Stage.addShape(sh.id, trayBar.getPaper());
+        Stage.addShape(sh.id, uiPaper);
         if (!mqDesktop.matches) closeSheets();
       });
       grid.appendChild(b);
@@ -185,7 +186,7 @@
     refreshShapeSwatches();
   }
   function refreshShapeSwatches() {
-    const paper = trayBar ? trayBar.getPaper() : uiPaper;
+    const paper = uiPaper;
     document.querySelectorAll('#shape-grid .shape-btn').forEach(function (b) {
       const sh = MT.SHAPES.find(function (s) { return s.id === b.dataset.shape; });
       if (sh) shapeSwatch(b.querySelector('canvas'), sh, paper);
@@ -323,19 +324,15 @@
 
     Stage.init({ onChange: onStageChange });
 
-    // 도형 서랍 종이 설정
-    trayBar = P.createPaperBar({
-      mount: $('tray-paper'),
-      paper: uiPaper,
-      onChange: function (p) { uiPaper = p; saveUi(); refreshShapeSwatches(); },
-    });
+    // 도형 시트는 도형 조각만 — 색·무늬는 선택 조각의 '색·무늬' 시트에서 바꾼다
     buildShapeGrid();
 
-    // 선택 조각 색·무늬
+    // 선택 조각 색·무늬 (바꾼 색종이는 다음에 붙일 도형의 기본 색종이로도 이어진다)
     pieceBar = P.createPaperBar({
       mount: $('piece-paper'),
       paper: uiPaper,
       onChange: function (p) {
+        uiPaper = p; saveUi(); refreshShapeSwatches();
         Stage.mutateSelected(function (piece) { piece.paper = p; });
       },
     });
@@ -367,6 +364,7 @@
         void sb.offsetWidth;
         sb.classList.add('flash');
       } else {
+        refreshShapeSwatches();
         openSheet('sheet-tray');
       }
     });
