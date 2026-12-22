@@ -28,17 +28,28 @@
   }
 
   /* ---------- 포스터 크기 맞추기 ---------- */
+  let lastPosterW = 0, lastPosterH = 0;
   function fitPoster() {
     const area = $('stage-area');
     const poster = $('poster');
+    const counts = $('counts');
     const r = area.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
     const pad = 10;
-    const aw = Math.max(60, r.width - pad * 2);
-    const ah = Math.max(60, r.height - pad * 2);
+    const desktop = mqDesktop.matches;
+    // 종이 밖에 붙는 '사용한 도형' 칩이 차지하는 자리(데스크톱: 오른쪽 옆, 모바일: 아래)만큼 종이 크기를 줄인다
+    let takeW = 0, takeH = 0;
+    if (counts && !counts.hidden) {
+      if (desktop) takeW = counts.offsetWidth + 18;
+      else takeH = counts.offsetHeight + 9;
+    }
+    const aw = Math.max(60, r.width - pad * 2 - takeW);
+    const ah = Math.max(60, r.height - pad * 2 - takeH);
     const ratio = 9 / 16;
     const w = Math.floor(Math.min(aw, ah * ratio));
     const h = Math.floor(w / ratio);
+    if (w === lastPosterW && h === lastPosterH) return;
+    lastPosterW = w; lastPosterH = h;
     poster.style.width = w + 'px';
     poster.style.height = h + 'px';
     Stage.setCssSize(w, h);
@@ -96,14 +107,36 @@
     $('btn-clear').disabled = !st.pieces.length;
     $('selbar').hidden = !st.selected;
     $('empty-hint').hidden = st.pieces.length > 0;
-    $('pill-guide').classList.toggle('is-on', st.showGuide);
-    $('pill-guide').setAttribute('aria-pressed', st.showGuide ? 'true' : 'false');
-    $('pill-count').classList.toggle('is-on', st.showCount);
-    $('pill-count').setAttribute('aria-pressed', st.showCount ? 'true' : 'false');
-    $('pill-snap').classList.toggle('is-on', st.snap);
-    $('pill-snap').setAttribute('aria-pressed', st.snap ? 'true' : 'false');
     const bg = P.BG_MAP[st.bg] || P.BGS[0];
     $('pill-bg-swatch').style.background = bg.hex;
+    updateCounts();
+  }
+
+  /* ---------- 사용한 도형 개수 (종이 밖 UI 칩) ---------- */
+  let lastCountSig = null;
+  function escHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+  function updateCounts() {
+    const el = $('counts');
+    const list = $('counts-list');
+    const items = Stage.getCounts();
+    const sig = items.map(function (it) { return it[0] + ':' + it[1]; }).join('|');
+    if (sig === lastCountSig) return;
+    lastCountSig = sig;
+    if (!items.length) {
+      el.hidden = true;
+      list.innerHTML = '';
+      fitPoster();
+      return;
+    }
+    el.hidden = false;
+    list.innerHTML = items.map(function (it) {
+      return '<span class="cnt"><span class="cnt-name">' + escHtml(it[0]) + '</span><b>' + it[1] + '</b></span>';
+    }).join('<span class="cnt-sep" aria-hidden="true">·</span>');
+    fitPoster();
   }
 
   /* ---------- 도형 조각 트레이 ---------- */
@@ -322,11 +355,8 @@
       });
     });
 
-    // 필 설정
+    // 필 설정 (바탕지 하나만)
     $('pill-bg').addEventListener('click', function () { openSheet('sheet-bg'); });
-    $('pill-guide').addEventListener('click', function () { Stage.setToggle('showGuide', !Stage.state.showGuide); });
-    $('pill-count').addEventListener('click', function () { Stage.setToggle('showCount', !Stage.state.showCount); });
-    $('pill-snap').addEventListener('click', function () { Stage.setToggle('snap', !Stage.state.snap); });
 
     // 독
     $('dock-tray').addEventListener('click', function () {

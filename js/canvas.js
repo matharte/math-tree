@@ -144,9 +144,6 @@
     bg: 'cream',
     pieces: [],
     selected: null,
-    showGuide: false,
-    showCount: false,
-    snap: true,
   };
   let history = [];
   let histIdx = -1;
@@ -160,12 +157,6 @@
 
   function uiScale() { return W / Math.max(1, cssW); }
   function notify() { if (ui.onChange) ui.onChange(); }
-  function snapRotation(r) {
-    if (!state.snap) return r;
-    const step = Math.PI / 12;
-    const near = Math.round(r / step) * step;
-    return Math.abs(r - near) < 4.5 * Math.PI / 180 ? near : r;
-  }
 
   /* ================= 그리기 ================= */
   function pathOf(polys) {
@@ -230,26 +221,7 @@
     if (p.kind === 'ornament' && p.ring) drawRing(ctx, p);
     ctx.restore();
   }
-  function drawGuide(ctx) {
-    const bg = P.BG_MAP[state.bg] || P.BGS[0];
-    const line = bg.dark ? 'rgba(214,226,240,0.5)' : 'rgba(76,100,126,0.45)';
-    const ink = bg.dark ? 'rgba(214,226,240,0.72)' : 'rgba(76,100,126,0.62)';
-    ctx.save();
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash([16, 13]);
-    ctx.beginPath();
-    ctx.moveTo(W / 2, 58);
-    ctx.lineTo(W / 2, H - 46);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = ink;
-    ctx.font = '600 21px ' + FONT;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('선대칭 축', W / 2, 38);
-    ctx.restore();
-  }
+  /* 사용한 도형 개수 — 종이 밖 UI 칩(app.js)에만 표시하고 캔버스·내보내기에는 그리지 않는다 */
   function getCounts() {
     const m = new Map();
     state.pieces.forEach(function (p) {
@@ -258,52 +230,9 @@
     });
     return Array.from(m.entries());
   }
-  function drawReceipt(ctx) {
-    const items = getCounts();
-    if (!items.length) return;
-    const bg = P.BG_MAP[state.bg] || P.BGS[0];
-    const ink = bg.dark ? 'rgba(243,237,224,0.88)' : 'rgba(58,48,38,0.74)';
-    const lineInk = bg.dark ? 'rgba(243,237,224,0.45)' : 'rgba(58,48,38,0.4)';
-    const tokens = items.map(function (it) { return it[0] + ' ' + it[1]; });
-    const maxW = W - 130;
-    let size = 31;
-    let lines = [tokens.join('  ·  ')];
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    for (;;) {
-      ctx.font = '500 ' + size + 'px ' + FONT;
-      if (ctx.measureText(lines[0]).width <= maxW || size <= 17) break;
-      size -= 1;
-      if (size <= 21) {
-        // 두 줄로 나눠 본다
-        const mid = Math.ceil(tokens.length / 2);
-        const two = [tokens.slice(0, mid).join('  ·  '), tokens.slice(mid).join('  ·  ')];
-        ctx.font = '500 ' + size + 'px ' + FONT;
-        const wmax = Math.max(ctx.measureText(two[0]).width, ctx.measureText(two[1]).width);
-        if (wmax <= maxW || size <= 17) { lines = two; break; }
-      }
-    }
-    const lh = size + 10;
-    const baseY = H - 64 - (lines.length - 1) * lh;
-    ctx.strokeStyle = lineInk;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 - 26, baseY - size - 16);
-    ctx.lineTo(W / 2 + 26, baseY - size - 16);
-    ctx.stroke();
-    ctx.fillStyle = ink;
-    lines.forEach(function (ln, i) {
-      ctx.fillText(ln, W / 2, baseY + i * lh - (lines.length > 1 ? 6 : 0));
-    });
-    ctx.restore();
-  }
-  function drawScene(ctx, opts) {
-    opts = opts || {};
+  function drawScene(ctx) {
     P.paintBackground(ctx, state.bg, W, H);
-    if (opts.guide && state.showGuide) drawGuide(ctx);
     for (const p of state.pieces) drawPiece(ctx, p);
-    if (opts.receipt !== false && state.showCount) drawReceipt(ctx);
   }
 
   /* ---------- 선택 표시 ---------- */
@@ -360,7 +289,7 @@
     if (!sctx) return;
     sctx.setTransform(1, 0, 0, 1, 0, 0);
     sctx.clearRect(0, 0, W, H);
-    drawScene(sctx, { guide: true, receipt: true });
+    drawScene(sctx);
     if (state.selected) {
       const p = pieceById(state.selected);
       if (p) drawSelection(sctx, p);
@@ -373,7 +302,6 @@
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, W, H);
     P.paintBackground(c, state.bg, W, H);
-    if (state.showGuide) drawGuide(c);
     for (const q of state.pieces) if (q !== p) drawPiece(c, q);
     liveActive = p.id;
   }
@@ -385,7 +313,6 @@
     sctx.drawImage(liveBase, 0, 0);
     if (p) {
       drawPiece(sctx, p);
-      if (state.showCount) drawReceipt(sctx);
       drawSelection(sctx, p);
     }
   }
@@ -428,7 +355,6 @@
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
         v: 1, bg: state.bg, pieces: state.pieces,
-        showGuide: state.showGuide, showCount: state.showCount, snap: state.snap,
       }));
     } catch (e) { /* 저장소가 막혀 있어도 동작 */ }
   }
@@ -445,9 +371,7 @@
         p.paper = P.normalizePaper(p.paper);
         if (p.flip !== -1) p.flip = 1;
       });
-      state.showGuide = !!d.showGuide;
-      state.showCount = !!d.showCount;
-      state.snap = d.snap !== false;
+      // 예전 버전이 저장해 둔 showGuide/showCount/snap 값은 더 이상 쓰지 않는다(있어도 무시).
       return true;
     } catch (e) { return false; }
   }
@@ -662,7 +586,7 @@
       const d = Math.hypot(dx, dy);
       const ang = Math.atan2(dy, dx);
       p.scale = Math.max(0.16, Math.min(9.5, gesture.base.scale * (d / gesture.startDist)));
-      p.rot = snapRotation(gesture.base.rot + (ang - gesture.startAng));
+      p.rot = gesture.base.rot + (ang - gesture.startAng);
       liveDraw();
     } else if (gesture.type === 'pinch' && ptrs.size >= 2) {
       const p = pieceById(gesture.pid);
@@ -673,7 +597,7 @@
       const ang = Math.atan2(arr[1][1] - arr[0][1], arr[1][0] - arr[0][0]);
       gesture.moved = true;
       p.scale = Math.max(0.16, Math.min(9.5, gesture.base.scale * (d / gesture.dist0)));
-      p.rot = snapRotation(gesture.base.rot + (ang - gesture.ang0));
+      p.rot = gesture.base.rot + (ang - gesture.ang0);
       p.x = gesture.base.x + (mid[0] - gesture.mid0[0]);
       p.y = gesture.base.y + (mid[1] - gesture.mid0[1]);
       liveDraw();
@@ -749,18 +673,12 @@
     commit();
     render();
   }
-  function setToggle(name, val) {
-    if (name === 'showGuide') state.showGuide = !!val;
-    else if (name === 'showCount') state.showCount = !!val;
-    else if (name === 'snap') state.snap = !!val;
-    saveLocal();
-    render();
-  }
   function renderExport() {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const x = c.getContext('2d');
-    drawScene(x, { guide: false, receipt: true });
+    // 내보내기(1080×1920 PNG)에는 작품만 — 안내선·개수 표시 없음
+    drawScene(x);
     return c;
   }
 
@@ -775,7 +693,7 @@
     undo: undo, redo: redo, commit: commit, snapshot: snapshot,
     canUndo: function () { return histIdx > 0; },
     canRedo: function () { return histIdx < history.length - 1; },
-    setBg: setBg, setToggle: setToggle,
+    setBg: setBg,
     renderExport: renderExport,
     getCounts: getCounts,
     centerJitter: centerJitter,
