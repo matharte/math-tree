@@ -30,6 +30,23 @@
 
   /* ---------- 포스터 크기 맞추기 ---------- */
   let lastPosterW = 0, lastPosterH = 0;
+  // 제목 줄과 도구 모음(바탕지 · 되돌리기 · 전체 지우기)을 종이 가운데에 맞춘다
+  // (모바일에서는 종이가 이미 가운데라 0px, 데스크톱에서 개수 칩이 종이를 왼쪽으로 밀면 그만큼 함께 옮긴다)
+  function alignHeaderToPoster() {
+    const poster = $('poster');
+    const strip = document.querySelector('.strip');
+    const titleRow = document.querySelector('.title-row');
+    if (!poster || !strip || !titleRow) return;
+    strip.style.transform = '';
+    titleRow.style.transform = '';
+    const pr = poster.getBoundingClientRect();
+    const sr = strip.getBoundingClientRect();
+    const dx = Math.round((pr.left + pr.width / 2) - (sr.left + sr.width / 2));
+    if (dx) {
+      strip.style.transform = 'translateX(' + dx + 'px)';
+      titleRow.style.transform = 'translateX(' + dx + 'px)';
+    }
+  }
   function fitPoster() {
     const area = $('stage-area');
     const poster = $('poster');
@@ -49,12 +66,16 @@
     const ratio = 9 / 16;
     const w = Math.floor(Math.min(aw, ah * ratio));
     const h = Math.floor(w / ratio);
-    if (w === lastPosterW && h === lastPosterH) return;
-    lastPosterW = w; lastPosterH = h;
-    poster.style.width = w + 'px';
-    poster.style.height = h + 'px';
-    Stage.setCssSize(w, h);
-    Stage.render();
+    if (w !== lastPosterW || h !== lastPosterH) {
+      lastPosterW = w; lastPosterH = h;
+      poster.style.width = w + 'px';
+      poster.style.height = h + 'px';
+      // 두 번째 줄 도구 모음이 종이 너비에 맞춰 정렬되도록
+      document.documentElement.style.setProperty('--poster-w', w + 'px');
+      Stage.setCssSize(w, h);
+      Stage.render();
+    }
+    alignHeaderToPoster();
   }
 
   /* ---------- 시트 ---------- */
