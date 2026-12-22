@@ -220,12 +220,12 @@
     ctx.rotate(p.rot);
     ctx.scale(p.scale * p.flip, p.scale);
     drawPolysLocal(ctx, p.polys, p.paper, { shadowScale: ss, edgeWidth: 1.15 / p.scale });
-    if (p.kind === 'ornament' && p.ring) drawRing(ctx, p);
+    if (p.ring) drawRing(ctx, p);
     ctx.restore();
   }
   /* 사용한 도형 개수 — 종이 밖 UI 칩(app.js)에만 표시하고 캔버스·내보내기에는 그리지 않는다 */
   function countLabel(p) {
-    // 예전 버전이 저장한 조각(kind 'ornament' / label '오너먼트')도 '선대칭'으로 함께 센다
+    // v6까지의 선대칭 조각(kind 'ornament' / label '오너먼트')도 '선대칭'으로 함께 센다
     if (p.kind === 'ornament' || p.label === '오너먼트') return '선대칭';
     return p.label || '도형';
   }

@@ -383,8 +383,8 @@
         openSheet('sheet-tray');
       }
     });
-    $('dock-cutter').addEventListener('click', function () { closeSheets(); MT.Cutter.open(); });
-    $('dock-ornament').addEventListener('click', function () { closeSheets(); MT.Ornament.open(); });
+    $('dock-snip').addEventListener('click', function () { closeSheets(); MT.Snip.open(); });
+    $('dock-cutter').addEventListener('click', function () { closeSheets(); MT.FoldSnip.open(); });
     $('dock-save').addEventListener('click', openExport);
 
     // 선택 바
@@ -422,8 +422,8 @@
       if (e.target === $('modal-export')) closeModal('modal-export');
     });
 
-    MT.Cutter.init();
-    MT.Ornament.init();
+    MT.Snip.init();
+    MT.FoldSnip.init();
 
     // 포스터 크기
     fitPoster();
@@ -441,8 +441,8 @@
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === 'Escape') {
         if (anyModalOpen()) {
-          if (MT.Cutter.isOpen()) MT.Cutter.close();
-          if (MT.Ornament.isOpen()) MT.Ornament.close();
+          if (MT.Snip.isOpen()) MT.Snip.close();
+          if (MT.FoldSnip.isOpen()) MT.FoldSnip.close();
           closeModal('modal-export');
         } else if (currentSheet) {
           closeSheets();

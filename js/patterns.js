@@ -4,10 +4,12 @@
   const MT = (window.MT = window.MT || {});
 
   /* ---------- 팔레트 ---------- */
+  // 2줄 × 7칸 — 1줄: 파인 · 세이지 · 딥 네이비 · 체리 · 테라코타 · 버터 · 크림
+  //                   2줄: 스카이 · 슬레이트 · 더스티 로즈 · 플럼 · 코코아 · 차콜 · 화이트
   const COLORS = [
     { id: 'pine',       name: '파인',       hex: '#2F5D46', pair: 'cream' },
     { id: 'sage',       name: '세이지',     hex: '#7C9A7F', pair: 'white' },
-    { id: 'moss',       name: '모스',       hex: '#4D6B4A', pair: 'butter' },
+    { id: 'navy',       name: '딥 네이비',  hex: '#263854', pair: 'cream' },
     { id: 'cherry',     name: '체리',       hex: '#C84339', pair: 'white' },
     { id: 'terracotta', name: '테라코타',   hex: '#C96E4B', pair: 'cream' },
     { id: 'butter',     name: '버터',       hex: '#EBC65E', pair: 'cocoa' },
@@ -15,13 +17,18 @@
     { id: 'sky',        name: '스카이',     hex: '#78A9C8', pair: 'white' },
     { id: 'slate',      name: '슬레이트',   hex: '#4C647E', pair: 'butter' },
     { id: 'rose',       name: '더스티 로즈', hex: '#D99395', pair: 'white' },
+    { id: 'plum',       name: '플럼',       hex: '#856B91', pair: 'cream' },
     { id: 'cocoa',      name: '코코아',     hex: '#6E4E3A', pair: 'cream' },
     { id: 'charcoal',   name: '차콜',       hex: '#35322F', pair: 'butter' },
     { id: 'white',      name: '화이트',     hex: '#FCFBF7', pair: 'sky' },
-    { id: 'gold',       name: '웜 골드',    hex: '#D4A843', pair: 'pine' },
+  ];
+  // 예전 저장 데이터 호환 — 팔레트에서는 빠졌지만(모스·웜 골드) 예전 색종이 ID로 저장된 작품은 그 색 그대로 그려 준다
+  const LEGACY_COLORS = [
+    { id: 'moss', name: '모스',    hex: '#4D6B4A', pair: 'butter' },
+    { id: 'gold', name: '웜 골드', hex: '#D4A843', pair: 'pine' },
   ];
   const COLOR_MAP = {};
-  COLORS.forEach(function (c) { COLOR_MAP[c.id] = c; });
+  COLORS.concat(LEGACY_COLORS).forEach(function (c) { COLOR_MAP[c.id] = c; });
 
   const PATTERNS = [
     { id: 'solid',  name: '민무늬',   base: 0 },
@@ -426,7 +433,7 @@
   }
 
   MT.Patterns = {
-    COLORS: COLORS, COLOR_MAP: COLOR_MAP, PATTERNS: PATTERNS, PATTERN_MAP: PATTERN_MAP,
+    COLORS: COLORS, LEGACY_COLORS: LEGACY_COLORS, COLOR_MAP: COLOR_MAP, PATTERNS: PATTERNS, PATTERN_MAP: PATTERN_MAP,
     BGS: BGS, BG_MAP: BG_MAP,
     colorHex: colorHex, defaultPair: defaultPair,
     clonePaper: clonePaper, normalizePaper: normalizePaper,
