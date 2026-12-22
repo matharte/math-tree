@@ -1,4 +1,4 @@
-/* 수학 트리 — 메인 콜라주 스테이지 (그리기 · 손가락 조작 · 실행취소 · 저장 · 내보내기) */
+/* Snip Snip — 메인 콜라주 스테이지 (그리기 · 손가락 조작 · 실행취소 · 저장 · 내보내기) */
 (function () {
   'use strict';
   const MT = (window.MT = window.MT || {});
@@ -224,10 +224,15 @@
     ctx.restore();
   }
   /* 사용한 도형 개수 — 종이 밖 UI 칩(app.js)에만 표시하고 캔버스·내보내기에는 그리지 않는다 */
+  function countLabel(p) {
+    // 예전 버전이 저장한 조각(kind 'ornament' / label '오너먼트')도 '선대칭'으로 함께 센다
+    if (p.kind === 'ornament' || p.label === '오너먼트') return '선대칭';
+    return p.label || '도형';
+  }
   function getCounts() {
     const m = new Map();
     state.pieces.forEach(function (p) {
-      const k = p.label || '도형';
+      const k = countLabel(p);
       m.set(k, (m.get(k) || 0) + 1);
     });
     return Array.from(m.entries());
@@ -372,6 +377,8 @@
         p.bbox = geo.bboxOfPolys(p.polys);
         p.paper = P.normalizePaper(p.paper);
         if (p.flip !== -1) p.flip = 1;
+        // 예전 이름('오너먼트')으로 저장된 조각도 이제 '선대칭'으로 보여 준다
+        if (p.kind === 'ornament' || p.label === '오너먼트') p.label = '선대칭';
       });
       // 예전 버전이 저장해 둔 showGuide/showCount/snap 값은 더 이상 쓰지 않는다(있어도 무시).
       return true;

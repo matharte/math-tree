@@ -1,4 +1,4 @@
-/* 수학 트리 — 앱 UI 연결 (서랍 · 시트 · 선택 바 · 저장/공유 · 단축키) */
+/* Snip Snip — 앱 UI 연결 (서랍 · 시트 · 선택 바 · 저장/공유 · 단축키) */
 (function () {
   'use strict';
   const MT = window.MT;
@@ -296,7 +296,7 @@
           img.src = exportUrl;
           prev.classList.remove('is-loading');
           try {
-            exportFile = new File([blob], 'math-tree.png', { type: 'image/png' });
+            exportFile = new File([blob], 'snip-snip.png', { type: 'image/png' });
           } catch (e) { exportFile = null; }
           const canShare = !!(exportFile && navigator.canShare && navigator.share && navigator.canShare({ files: [exportFile] }));
           if (canShare) shareBtn.disabled = false;
@@ -316,7 +316,7 @@
   }
   function doShare() {
     if (!exportFile) return;
-    navigator.share({ files: [exportFile], title: '수학 종이공예 트리' }).then(function () {
+    navigator.share({ files: [exportFile], title: 'Snip Snip' }).then(function () {
       toast('사진첩에 저장하거나 공유할 수 있어요');
     }).catch(function (err) {
       if (err && err.name === 'AbortError') return;

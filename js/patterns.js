@@ -1,4 +1,4 @@
-/* 수학 트리 — 색종이 팔레트 · 무늬 · 종이 질감 · 종이 설정 UI */
+/* Snip Snip — 색종이 팔레트 · 무늬 · 종이 질감 · 종이 설정 UI */
 (function () {
   'use strict';
   const MT = (window.MT = window.MT || {});

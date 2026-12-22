@@ -1,4 +1,7 @@
-/* 수학 트리 — 반만 그려 대칭 오너먼트 스튜디오 */
+/* Snip Snip — 반만 그려 선대칭으로 붙이는 스튜디오
+   흐름: 그리기(draw) → 접는 선 한쪽 윤곽 완성(ready: 다시 그리기 · 가위로 자르기)
+        → 가위로 싹둑(cutting) → 반쪽 조각(pop) → 펼쳐지며 거울 반쪽이 생김(unfolding)
+        → 완성(result: 다시 그리기 · 고리 달기 · 캔버스에 붙이기) */
 (function () {
   'use strict';
   const MT = window.MT;
@@ -7,15 +10,19 @@
   const FONT = '"Noto Sans CJK KR","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
   const MARGIN = 0.085;
 
-  let modal = null, wrap = null, canvas = null, ctx = null;
-  let tipEl = null, btnRedraw = null, btnRing = null, btnAdd = null;
+  let modal = null, wrap = null, canvas = null, ctx = null, scissor = null;
+  let tipEl = null, btnRedraw = null, btnCut = null, btnRing = null, btnAdd = null;
   let paperBar = null;
   let paper = P.normalizePaper({ color: 'cherry', pattern: 'dot', pcolor: 'white', pscale: 1 });
 
   let C = 720, k = 3, cssSize = 360, L = 1.5;
-  let phase = 'draw';           // draw | ready
+  let phase = 'draw';           // draw | ready | cutting | pop | unfolding | result
   let pts = [], drawing = false, activePointer = null, side = 1;
-  let poly = null, polys = null;
+  let poly = null;              // 반쪽 조각 윤곽 (접는 선으로 닫힌 반쪽)
+  let cutPath = null;           // 사용자가 그린 반쪽 윤곽 (열린 선: 시작→끝) — 가위가 지나갈 길
+  let polys = null;             // 펼친 결과 조각들 [반쪽, 거울 반쪽]
+  let anim = null;              // { kind, t0, dur }
+  let rafId = 0;
   let ring = true;
   let isOpen = false;
   let tipMsg = null;
@@ -50,6 +57,62 @@
     if (!arr.length) return;
     c.moveTo(arr[0][0], arr[0][1]);
     for (let i = 1; i < arr.length; i++) c.lineTo(arr[i][0], arr[i][1]);
+  }
+  function scalePtsX(polyArr, sx) { return polyArr.map(function (p) { return [p[0] * sx, p[1]]; }); }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function clamp01(t) { return Math.max(0, Math.min(1, t)); }
+
+  /* ---------- 반쪽 윤곽(열린 선) 다듬기 · 길이 ---------- */
+  function chaikinOpen(arr, iters) {
+    let out = arr.map(function (p) { return [p[0], p[1]]; });
+    for (let k2 = 0; k2 < (iters || 2); k2++) {
+      if (out.length < 3) break;
+      const next = [out[0]];
+      for (let i = 0; i < out.length - 1; i++) {
+        const a = out[i], b = out[i + 1];
+        next.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+        next.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      next.push(out[out.length - 1]);
+      out = next;
+    }
+    return out;
+  }
+  function openLength(arr) {
+    let len = 0;
+    for (let i = 1; i < arr.length; i++) len += geo.dist(arr[i - 1], arr[i]);
+    return len;
+  }
+  function openPointAt(arr, d) {
+    let acc = 0;
+    for (let i = 1; i < arr.length; i++) {
+      const a = arr[i - 1], b = arr[i];
+      const seg = geo.dist(a, b);
+      if (d <= acc + seg || i === arr.length - 1) {
+        const t = seg > 0 ? Math.max(0, Math.min(1, (d - acc) / seg)) : 0;
+        return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+      }
+      acc += seg;
+    }
+    return { x: arr[0][0], y: arr[0][1], ang: 0 };
+  }
+  function openTravelPoints(t) {
+    const arr = cutPath;
+    const dNow = openLength(arr) * t;
+    const out = [arr[0]];
+    let acc = 0;
+    for (let i = 1; i < arr.length; i++) {
+      const a = arr[i - 1], b = arr[i];
+      const seg = geo.dist(a, b);
+      if (acc + seg <= dNow) out.push(b);
+      else {
+        const f = seg > 0 ? (dNow - acc) / seg : 0;
+        out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        break;
+      }
+      acc += seg;
+    }
+    return out;
   }
 
   /* ---------- 그리기 ---------- */
@@ -145,45 +208,81 @@
     ctx.stroke();
     ctx.restore();
   }
-  function strokeClosed(arr, lwCss, style, alpha) {
-    if (!arr || arr.length < 3) return;
-    ctx.save();
-    ctx.globalAlpha = alpha == null ? 1 : alpha;
-    ctx.strokeStyle = style;
-    ctx.lineWidth = lwCss / L;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    tracePath(ctx, arr);
-    ctx.stroke();
-    ctx.restore();
-  }
   function drawLive() {
-    // 그리는 중: 반쪽 모양 + 거울 반쪽을 바로 채워 보여 준다
+    // 그리는 중: 그린 반쪽 선 + 반대쪽 거울 미리보기(연한 선)
     const ink = 'rgba(53,50,47,0.88)';
-    if (pts.length >= 3) {
-      const live = pts;
-      const mirrored = geo.mirrorX(live);
-      setT();
-      drawPaper([live, mirrored], { shadow: false, alpha: 0.92 });
-    }
     setT();
-    strokeOpen(geo.mirrorX(pts), 2.2, ink, 0.3);
+    strokeOpen(geo.mirrorX(pts), 2.2, ink, 0.26);
     strokeOpen(pts, 2.4, ink, 1);
   }
-  function draw() {
+  function drawReady() {
+    // 반쪽 윤곽만 또렷하게 + 반대쪽은 연한 거울 미리보기 (가짜 닫힘선은 긋지 않는다)
+    if (!cutPath) return;
+    const ink = 'rgba(53,50,47,0.86)';
+    setT();
+    strokeOpen(geo.mirrorX(cutPath), 2.2, ink, 0.24);
+    strokeOpen(cutPath, 2.4, ink, 1);
+  }
+  function drawCutting(t) {
+    const ink = 'rgba(53,50,47,0.88)';
+    setT();
+    strokeOpen(geo.mirrorX(cutPath), 2.2, ink, 0.22);
+    strokeOpen(cutPath, 2.4, ink, 0.9);
+    // 가위가 지나간 구간은 오려진 홈처럼 밝게
+    const trav = openTravelPoints(t);
+    strokeOpen(trav, 2.6, 'rgba(250,246,238,0.95)', 1);
+    strokeOpen(trav, 0.7, 'rgba(53,50,47,0.35)', 0.5);
+  }
+  function drawPop() {
+    // 잘린 반쪽 조각이 종이로 나타난다
+    setT();
+    drawPaper([poly], { shadow: true });
+  }
+  function drawUnfold(t) {
+    // 접힌 반쪽은 제자리에, 거울 반쪽이 접는 선에서 바깥으로 펼쳐진다
+    const sx = easeOut(clamp01(t));
+    const parts = [poly, scalePtsX(geo.mirrorX(poly), sx)];
+    setT();
+    drawPaper(parts, { shadow: true });
+  }
+  function drawResult() {
+    setT();
+    drawPaper(polys, { shadow: true });
+    if (ring) { setT(); drawRingLocal(polys); }
+  }
+  function draw(now) {
     if (!ctx) return;
+    now = now || performance.now();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, C, C);
-    drawGhost();
-    drawFoldLine();
-    if (phase === 'ready' && poly) {
-      setT();
-      drawPaper(polys, { shadow: true });
-      if (ring) drawRingLocal(polys);
-    } else if (pts.length) {
-      drawLive();
+    if (phase === 'draw' || phase === 'ready') {
+      drawGhost();
+      drawFoldLine();
+      if (phase === 'ready' && cutPath) drawReady();
+      else drawLive();
+    } else if (phase === 'cutting') {
+      drawGhost();
+      drawFoldLine();
+      drawCutting(clamp01((now - anim.t0) / anim.dur));
+    } else if (phase === 'pop') {
+      drawPop();
+    } else if (phase === 'unfolding') {
+      drawUnfold(clamp01((now - anim.t0) / anim.dur));
+    } else if (phase === 'result') {
+      drawResult();
     }
+  }
+
+  /* ---------- 가위 ---------- */
+  function showScissor() { if (scissor) scissor.classList.add('is-on'); }
+  function hideScissor() { if (scissor) scissor.classList.remove('is-on'); }
+  function setScissor(x, y, ang) {
+    if (!scissor) return;
+    const px = cssSize * (MARGIN + ((x + 100) / 200) * (1 - 2 * MARGIN));
+    const py = cssSize * (MARGIN + ((y + 100) / 200) * (1 - 2 * MARGIN));
+    scissor.style.left = px + 'px';
+    scissor.style.top = py + 'px';
+    scissor.style.transform = 'translate(-50%, -50%) rotate(' + ang + 'rad)';
   }
 
   /* ---------- 포인터 ---------- */
@@ -222,8 +321,9 @@
     finish();
   }
   function finish() {
-    const arr = pts.map(function (p) { return [p[0], p[1]]; });
-    if (arr.length >= 4) {
+    tipMsg = null;
+    if (pts.length >= 4) {
+      const arr = pts.map(function (p) { return [p[0], p[1]]; });
       // 양 끝이 접는 선 근처면 선 위로 붙인다
       if (Math.abs(arr[0][0]) < 15) arr[0][0] = 0;
       if (Math.abs(arr[arr.length - 1][0]) < 15) arr[arr.length - 1][0] = 0;
@@ -231,6 +331,7 @@
       const ar = Math.abs(geo.area(sm));
       if (ar >= 45) {
         poly = sm;
+        cutPath = chaikinOpen(arr, 2);
         polys = [poly, geo.mirrorX(poly)];
         pts = [];
         phase = 'ready';
@@ -241,34 +342,95 @@
     }
     pts = [];
     poly = null;
+    cutPath = null;
+    polys = null;
     phase = 'draw';
     tipMsg = '조금 더 크게 그려 주세요';
     updateUI();
     draw();
   }
-  function defaultTip() {
-    if (phase === 'ready') return '반대쪽까지 저절로 만들어졌어요. 마음에 들면 붙여 보세요';
-    return '접는 선 한쪽만 그려 보세요 — 반대쪽은 저절로 생겨요';
+
+  /* ---------- 애니메이션 ---------- */
+  function animLoop(now) {
+    rafId = 0;
+    if (!isOpen || !anim) return;
+    const t = clamp01((now - anim.t0) / anim.dur);
+    if (anim.kind === 'cut') {
+      const pt = openPointAt(cutPath, openLength(cutPath) * t);
+      setScissor(pt.x, pt.y, pt.ang);
+      if (t >= 1) {
+        hideScissor();
+        phase = 'pop';
+        anim = { kind: 'pop', t0: now, dur: 260 };
+        updateUI();
+      }
+    } else if (anim.kind === 'pop') {
+      if (t >= 1) {
+        phase = 'unfolding';
+        anim = { kind: 'unfold', t0: now, dur: 760 };
+        updateUI();
+      }
+    } else if (anim.kind === 'unfold') {
+      if (t >= 1) {
+        anim = null;
+        phase = 'result';
+        updateUI();
+      }
+    }
+    draw(now);
+    if (anim) rafId = requestAnimationFrame(animLoop);
   }
-  function updateUI() {
-    if (!modal) return;
-    tipEl.textContent = tipMsg || defaultTip();
-    btnRedraw.disabled = (phase === 'draw' && !pts.length);
-    btnRing.classList.toggle('is-on', ring);
-    btnRing.setAttribute('aria-pressed', ring ? 'true' : 'false');
-    btnAdd.disabled = !(phase === 'ready' && polys);
-    modal.dataset.phase = phase;
+  function startCut() {
+    if (phase !== 'ready' || !poly || !cutPath) return;
+    phase = 'cutting';
+    const total = openLength(cutPath);
+    const dur = Math.max(1150, Math.min(2200, total * 3.4));
+    anim = { kind: 'cut', t0: performance.now(), dur: dur };
+    const p0 = openPointAt(cutPath, 0);
+    showScissor();
+    setScissor(p0.x, p0.y, p0.ang);
+    updateUI();
+    draw();
+    rafId = requestAnimationFrame(animLoop);
   }
   function reset() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    anim = null;
     pts = [];
     poly = null;
+    cutPath = null;
     polys = null;
     drawing = false;
     activePointer = null;
     tipMsg = null;
     phase = 'draw';
+    hideScissor();
     updateUI();
     draw();
+  }
+
+  /* ---------- UI ---------- */
+  function defaultTip() {
+    if (phase === 'ready') return '가위로 싹둑 잘라 볼까요?';
+    if (phase === 'cutting' || phase === 'pop') return '싹둑싹둑…';
+    if (phase === 'unfolding') return '우와, 펼쳐 볼까요?';
+    if (phase === 'result') return '우와! 펼치니까 이 모양이 나왔어요';
+    return '접는 선 한쪽만 그려 보세요 — 반대쪽은 저절로 생겨요';
+  }
+  function updateUI() {
+    if (!modal) return;
+    tipEl.textContent = tipMsg || defaultTip();
+    const busy = (phase === 'cutting' || phase === 'pop' || phase === 'unfolding');
+    btnRedraw.hidden = busy;
+    btnRedraw.disabled = (phase === 'draw' && !pts.length);
+    btnCut.hidden = !(phase === 'draw' || phase === 'ready');
+    btnCut.disabled = !(phase === 'ready' && poly);
+    btnRing.hidden = phase !== 'result';
+    btnRing.classList.toggle('is-on', ring);
+    btnRing.setAttribute('aria-pressed', ring ? 'true' : 'false');
+    btnAdd.hidden = phase !== 'result';
+    btnAdd.disabled = !(phase === 'result' && polys);
+    modal.dataset.phase = phase;
   }
   function resize() {
     if (!wrap) return;
@@ -293,25 +455,30 @@
   function close() {
     if (!modal) return;
     isOpen = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    anim = null;
+    hideScissor();
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
   }
   function addToCanvas() {
-    if (!polys) return;
+    if (phase !== 'result' || !polys) return;
     const pos = MT.Stage.centerJitter();
     MT.Stage.addPiece({
-      kind: 'ornament', label: '오너먼트', polys: polys, ring: ring,
+      kind: 'ornament', label: '선대칭', polys: polys, ring: ring,
       x: pos[0], y: pos[1], scale: 1.8, rot: 0, flip: 1, paper: P.clonePaper(paper),
     });
     close();
-    if (MT.app && MT.app.toast) MT.app.toast('오너먼트를 붙였어요');
+    if (MT.app && MT.app.toast) MT.app.toast('선대칭 조각을 붙였어요');
   }
   function init() {
     modal = document.getElementById('modal-ornament');
     wrap = document.getElementById('ornament-wrap');
     canvas = document.getElementById('ornament-canvas');
+    scissor = document.getElementById('ornament-scissor');
     tipEl = document.getElementById('ornament-tip');
     btnRedraw = document.getElementById('ornament-redraw');
+    btnCut = document.getElementById('ornament-cut');
     btnRing = document.getElementById('ornament-ring');
     btnAdd = document.getElementById('ornament-add');
     ctx = canvas.getContext('2d');
@@ -329,6 +496,7 @@
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     btnRedraw.addEventListener('click', reset);
+    btnCut.addEventListener('click', startCut);
     btnRing.addEventListener('click', function () {
       ring = !ring;
       updateUI();
@@ -343,5 +511,8 @@
     setTimeout(function () { if (isOpen) resize(); }, 0);
   }
 
-  MT.Ornament = { init: init, open: open, close: close, isOpen: function () { return isOpen; }, _state: function () { return { phase: phase, poly: poly, polys: polys, ring: ring, paper: paper }; } };
+  MT.Ornament = {
+    init: init, open: open, close: close, isOpen: function () { return isOpen; },
+    _state: function () { return { phase: phase, poly: poly, cutPath: cutPath, polys: polys, ring: ring, paper: paper }; },
+  };
 })();

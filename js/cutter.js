@@ -1,4 +1,4 @@
-/* 수학 트리 — 색종이 접기 & 싹둑 오리기 스튜디오 */
+/* Snip Snip — 색종이 접기 & 싹둑 오리기 스튜디오 */
 (function () {
   'use strict';
   const MT = window.MT;
