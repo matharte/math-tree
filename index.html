@@ -17,7 +17,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261222-v7">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Jua&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=20261223-v8">
 </head>
 <body>
 
@@ -41,6 +44,7 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 6.5"/></symbol>
     <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.6"/><path d="M12 10.6V20"/></symbol>
     <symbol id="i-ig" viewBox="0 0 24 24"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4.8"/><circle cx="12" cy="12" r="3.7"/><circle cx="16.9" cy="7.1" r="1.05" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M6 6.5h12"/><path d="M12 6.5V18"/><path d="M8.6 18h6.8"/></symbol>
   </defs>
 </svg>
 
@@ -85,7 +89,8 @@
     <button type="button" class="sel-btn" data-act="back"><svg class="ic"><use href="#i-back"/></svg><span>뒤로</span></button>
     <button type="button" class="sel-btn" data-act="flip"><svg class="ic"><use href="#i-flip"/></svg><span>반전</span></button>
     <button type="button" class="sel-btn" data-act="dup"><svg class="ic"><use href="#i-copy"/></svg><span>복제</span></button>
-    <button type="button" class="sel-btn" data-act="color"><svg class="ic"><use href="#i-palette"/></svg><span>색·무늬</span></button>
+    <button type="button" class="sel-btn" data-act="color" id="sel-color"><svg class="ic"><use href="#i-palette"/></svg><span>색·무늬</span></button>
+    <button type="button" class="sel-btn" data-act="text" id="sel-text" hidden><svg class="ic"><use href="#i-text"/></svg><span>글자 편집</span></button>
     <button type="button" class="sel-btn sel-del" data-act="del"><svg class="ic"><use href="#i-trash"/></svg><span>삭제</span></button>
   </div>
 
@@ -93,6 +98,7 @@
     <button type="button" class="dock-btn" id="dock-tray"><svg class="ic"><use href="#i-shapes"/></svg><span>도형</span></button>
     <button type="button" class="dock-btn" id="dock-snip"><svg class="ic"><use href="#i-scissors"/></svg><span>싹둑</span></button>
     <button type="button" class="dock-btn" id="dock-cutter"><svg class="ic"><use href="#i-fold-snip"/></svg><span>접어서 싹둑</span></button>
+    <button type="button" class="dock-btn" id="dock-text"><svg class="ic"><use href="#i-text"/></svg><span>글자</span></button>
     <button type="button" class="dock-btn dock-primary" id="dock-save"><svg class="ic"><use href="#i-download"/></svg><span>저장</span></button>
   </nav>
 
@@ -121,6 +127,31 @@
     </div>
     <div id="piece-paper"></div>
   </section>
+
+  <aside class="sheet small-sheet text-sheet" id="sheet-text" aria-label="글자 넣기">
+    <div class="sheet-head">
+      <h2 id="text-sheet-title">글자 넣기</h2>
+      <button type="button" class="icon-btn sheet-close" data-close aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="sheet-note">완성한 그림 위에 크리스마스 카드·새해 인사 글자를 올려 보세요.</p>
+    <textarea id="text-input" class="text-input" rows="3" placeholder="예: Merry Christmas&#10;새해 복 많이 받으세요" maxlength="160" aria-label="넣을 글자"></textarea>
+    <p class="text-group-label">글꼴</p>
+    <div class="text-font-grid" id="text-font-grid" role="radiogroup" aria-label="글꼴"></div>
+    <div class="text-align-row">
+      <span class="text-group-label">정렬</span>
+      <div class="text-align-group" id="text-align-group" role="group" aria-label="글자 정렬">
+        <button type="button" class="text-align-btn" data-align="left">왼쪽</button>
+        <button type="button" class="text-align-btn is-on" data-align="center">가운데</button>
+        <button type="button" class="text-align-btn" data-align="right">오른쪽</button>
+      </div>
+    </div>
+    <p class="text-group-label">글자색</p>
+    <div class="sw-grid text-color-grid" id="text-color-grid" role="group" aria-label="글자색"></div>
+    <div class="text-actions">
+      <button type="button" class="btn-ghost" id="text-cancel">취소</button>
+      <button type="button" class="btn-primary" id="text-submit">캔버스에 올리기</button>
+    </div>
+  </aside>
 
   <section class="sheet small-sheet" id="sheet-confirm" aria-label="확인">
     <div class="confirm-body">
@@ -224,6 +255,27 @@
       <div class="export-actions">
         <button type="button" class="btn-primary btn-wide" id="btn-share" disabled><svg class="ic"><use href="#i-download"/></svg><span>앨범에 저장 · 공유</span></button>
         <p class="export-note" id="export-note" hidden>이 브라우저에서는 공유 저장을 쓸 수 없어요. 위 그림을 길게 눌러 ‘사진에 저장’을 골라 주세요.</p>
+        <div class="export-video-block">
+          <button type="button" class="btn-ghost btn-wide btn-video" id="btn-video" disabled><span>🎬 동영상 만들기</span></button>
+          <p class="export-video-hint" id="video-hint">만든 순서대로 조각이 가장자리에서 모여 1080×1920 영상이 돼요.</p>
+        </div>
+      </div>
+      <div class="video-panel" id="video-panel" hidden>
+        <div class="video-preview-wrap" id="video-preview-wrap" hidden>
+          <video id="video-preview" controls playsinline muted loop></video>
+        </div>
+        <div class="video-progress" id="video-progress" hidden role="status" aria-live="polite">
+          <div class="video-progress-track"><div class="video-progress-fill" id="video-progress-fill"></div></div>
+          <div class="video-progress-row">
+            <span class="video-status" id="video-status">영상 만드는 중… 0%</span>
+            <button type="button" class="btn-ghost video-cancel" id="video-cancel">취소</button>
+          </div>
+        </div>
+        <div class="video-result" id="video-result" hidden>
+          <div class="video-format-row"><span class="video-format" id="video-format"></span></div>
+          <button type="button" class="btn-primary btn-wide" id="btn-video-save"><span>동영상 저장 · 공유</span></button>
+          <a class="btn-primary btn-wide" id="video-download" download="snip-snip.webm" hidden><span>동영상 저장 · 공유</span></a>
+        </div>
       </div>
     </div>
   </section>
@@ -231,9 +283,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/patterns.js?v=20261222-v7"></script>
-<script src="js/canvas.js?v=20261222-v7"></script>
-<script src="js/cutter.js?v=20261222-v7"></script>
-<script src="js/app.js?v=20261222-v7"></script>
+<script src="js/patterns.js?v=20261223-v8"></script>
+<script src="js/text-tool.js?v=20261223-v8"></script>
+<script src="js/canvas.js?v=20261223-v8"></script>
+<script src="js/cutter.js?v=20261223-v8"></script>
+<script src="js/video-export.js?v=20261223-v8"></script>
+<script src="js/app.js?v=20261223-v8"></script>
 </body>
 </html>
