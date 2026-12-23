@@ -15,6 +15,7 @@
   --shadow-paper: 0 1px 2px rgba(55, 42, 28, 0.16), 0 14px 34px rgba(55, 42, 28, 0.22);
   --font: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", system-ui, -apple-system, sans-serif;
   --poster-w: 330px;
+  --selbar-h: 56px;   /* v9: 선택 조각 바 높이 — 종이 아래에 늘 비워 두는 자리(padding-bottom)에 맞춘다 */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -137,6 +138,8 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 .stage-area {
   position: relative; flex: 1; min-height: 0; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
+  /* v9: 선택 조각 바 자리를 항상 비워 두어(종이 아래·독 위), 바가 종이를 가리지 않고 조각을 골라도 종이 크기가 튀지 않는다 */
+  padding-bottom: calc(var(--selbar-h) + 6px);
 }
 .stage-col {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -194,9 +197,10 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 .empty-mark::after { width: 1.6px; height: 20px; transform: translate(-50%, -50%); }
 
 /* ---------- 선택 조각 바 ---------- */
+/* v9: 화면에 떠 있던(fixed) 바를 종이(캔버스) 바깥 — stage-area 아래 예약된 자리에 놓는다 (캔버스를 절대 가리지 않음) */
 .selbar {
-  position: fixed;
-  bottom: calc(80px + var(--safe-b));
+  position: absolute;
+  bottom: 4px;
   left: 50%; transform: translateX(-50%);
   display: flex; gap: 2px; padding: 5px;
   background: rgba(250, 247, 240, 0.97);
@@ -210,12 +214,12 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 }
 .sel-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  width: 51px; height: 49px;
-  border: 0; border-radius: 14px; background: transparent;
+  width: 49px; height: 44px;
+  border: 0; border-radius: 13px; background: transparent;
   font-size: 10px; font-weight: 500; color: var(--ink-soft); letter-spacing: -0.03em;
   cursor: pointer;
 }
-.sel-btn .ic { width: 19px; height: 19px; }
+.sel-btn .ic { width: 18px; height: 18px; }
 .sel-btn:hover { background: rgba(53, 50, 47, 0.06); }
 .sel-btn:active { transform: scale(0.95); }
 .sel-del { color: var(--cherry); }
@@ -665,7 +669,7 @@ a.btn-primary:active { transform: scale(0.97); }
   #dock-tray { display: none; }
   .dock-btn .ic { width: 19px; height: 19px; }
 
-  .selbar { left: calc(50% - 186px); bottom: 88px; }
+  .selbar { bottom: 4px; }
 
   /* 도형 서랍 → 사이드바 */
   #sheet-tray {
