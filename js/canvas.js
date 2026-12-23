@@ -156,6 +156,7 @@
   let ptrs = new Map();
   let gesture = null;
   let seq = 0;
+  let lastTap = { id: null, t: 0 }; // 글자 조각 두 번 탭 → 편집
 
   function uiScale() { return W / Math.max(1, cssW); }
   function notify() { if (ui.onChange) ui.onChange(); }
@@ -177,10 +178,11 @@
     const build = pathOf(polys);
     if (opts.shadow !== false) {
       const ss = opts.shadowScale == null ? 1 : opts.shadowScale;
+      const boost = opts.shadowBoost == null ? 1 : opts.shadowBoost;
       ctx.save();
       ctx.shadowColor = 'rgba(45,35,25,' + (opts.shadowAlpha == null ? 0.22 : opts.shadowAlpha) + ')';
-      ctx.shadowBlur = 14 * ss + 4;
-      ctx.shadowOffsetY = 5 * ss;
+      ctx.shadowBlur = (14 * ss + 4) * boost;
+      ctx.shadowOffsetY = 5 * ss * boost;
       build(ctx);
       ctx.fillStyle = P.colorHex(paper.color);
       ctx.fill();
@@ -213,14 +215,32 @@
     ctx.stroke();
     ctx.restore();
   }
-  function drawPiece(ctx, p) {
-    const ss = Math.max(0.45, Math.min(2.6, p.scale));
+  // opts.pose: { x, y, rot, scale } — 동영상 만들기에서 조각이 날아오는 중간 자세를 그릴 때 쓴다
+  // opts.flight: true면 날아가는 동안 그림자를 조금 더 깊게
+  function drawPiece(ctx, p, opts) {
+    opts = opts || {};
+    const pose = opts.pose || null;
+    const px = pose ? pose.x : p.x;
+    const py = pose ? pose.y : p.y;
+    const prot = pose ? pose.rot : p.rot;
+    const pscale = pose && pose.scale != null ? pose.scale : p.scale;
+    const ss = Math.max(0.45, Math.min(2.6, pscale));
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rot);
-    ctx.scale(p.scale * p.flip, p.scale);
-    drawPolysLocal(ctx, p.polys, p.paper, { shadowScale: ss, edgeWidth: 1.15 / p.scale });
-    if (p.ring) drawRing(ctx, p);
+    ctx.translate(px, py);
+    ctx.rotate(prot);
+    ctx.scale(pscale * p.flip, pscale);
+    if (p.kind === 'text' && MT.TextTool) {
+      // 글자 조각 — 종이 대신 벡터 글자를 또박또박 그린다 (내보내기·동영상에도 그대로)
+      MT.TextTool.draw(ctx, p, { flight: !!opts.flight });
+    } else {
+      drawPolysLocal(ctx, p.polys, p.paper, {
+        shadowScale: ss,
+        edgeWidth: 1.15 / pscale,
+        shadowBoost: opts.flight ? 1.45 : 1,
+        shadowAlpha: opts.flight ? 0.27 : 0.22,
+      });
+      if (p.ring) drawRing(ctx, p);
+    }
     ctx.restore();
   }
   /* 사용한 도형 개수 — 종이 밖 UI 칩(app.js)에만 표시하고 캔버스·내보내기에는 그리지 않는다 */
@@ -375,7 +395,16 @@
       state.pieces = d.pieces.filter(function (p) { return p && Array.isArray(p.polys) && p.polys.length; });
       state.pieces.forEach(function (p) {
         p.bbox = geo.bboxOfPolys(p.polys);
-        p.paper = P.normalizePaper(p.paper);
+        if (p.kind === 'text') {
+          p.text = typeof p.text === 'string' ? p.text : '';
+          p.font = p.font || 'gothic';
+          p.color = p.color || 'charcoal';
+          p.align = p.align || 'center';
+          p.label = p.label || '글자';
+          p.ring = false;
+        } else {
+          p.paper = P.normalizePaper(p.paper);
+        }
         if (p.flip !== -1) p.flip = 1;
         // 예전 이름('오너먼트')으로 저장된 조각도 이제 '선대칭'으로 보여 준다
         if (p.kind === 'ornament' || p.label === '오너먼트') p.label = '선대칭';
@@ -402,6 +431,14 @@
       ring: !!p.ring,
       meta: p.meta || null,
     };
+    if (p.kind === 'text') {
+      piece.text = String(p.text || '');
+      piece.font = p.font || 'gothic';
+      piece.color = p.color || 'charcoal';
+      piece.align = p.align || 'center';
+      piece.label = p.label || '글자';
+      piece.ring = false;
+    }
     piece.bbox = geo.bboxOfPolys(piece.polys);
     state.pieces.push(piece);
     state.selected = piece.id;
@@ -643,6 +680,16 @@
     gesture = null;
     endLive();
     if (g.moved) commit();
+    else if (g.type === 'drag' && g.pid) {
+      const p = pieceById(g.pid);
+      const now = performance.now();
+      if (p && p.kind === 'text' && lastTap.id === p.id && now - lastTap.t < 380) {
+        lastTap = { id: null, t: 0 };
+        if (ui.onEditText) ui.onEditText(p);
+      } else {
+        lastTap = { id: p ? p.id : null, t: now };
+      }
+    }
     render();
   }
   function onCancel(e) {
@@ -704,6 +751,7 @@
     canRedo: function () { return histIdx < history.length - 1; },
     setBg: setBg,
     renderExport: renderExport,
+    drawPiece: drawPiece,
     getCounts: getCounts,
     centerJitter: centerJitter,
     fontSize: FONT,

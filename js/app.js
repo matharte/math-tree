@@ -114,6 +114,8 @@
   function closeModal(id) {
     const m = $(id);
     if (!m) return;
+    // 저장 모달을 닫으면 진행 중인 동영상 만들기는 조용히 멈춘다
+    if (id === 'modal-export' && MT.VideoExport && MT.VideoExport.cancelQuiet) MT.VideoExport.cancelQuiet();
     m.classList.remove('is-open');
     m.setAttribute('aria-hidden', 'true');
   }
@@ -128,6 +130,10 @@
     $('btn-redo').disabled = !Stage.canRedo();
     $('btn-clear').disabled = !st.pieces.length;
     $('selbar').hidden = !st.selected;
+    const selPiece = st.selected ? Stage.pieceById(st.selected) : null;
+    const isTextSel = !!(selPiece && selPiece.kind === 'text');
+    $('sel-text').hidden = !isTextSel;
+    $('sel-color').hidden = isTextSel;
     $('empty-hint').hidden = st.pieces.length > 0;
     const bg = P.BG_MAP[st.bg] || P.BGS[0];
     $('pill-bg-swatch').style.background = bg.hex;
@@ -275,6 +281,7 @@
     const modal = $('modal-export');
     const img = $('export-img');
     const shareBtn = $('btn-share');
+    if (MT.VideoExport && MT.VideoExport.reset) MT.VideoExport.reset();
     exportFile = null;
     shareBtn.hidden = false;
     shareBtn.disabled = true;
@@ -337,7 +344,10 @@
   function init() {
     loadUi();
 
-    Stage.init({ onChange: onStageChange });
+    Stage.init({
+      onChange: onStageChange,
+      onEditText: function (piece) { if (MT.TextTool) MT.TextTool.openEdit(piece); },
+    });
 
     // 도형 시트는 도형 조각만 — 색·무늬는 선택 조각의 '색·무늬' 시트에서 바꾼다
     buildShapeGrid();
@@ -385,6 +395,12 @@
     });
     $('dock-snip').addEventListener('click', function () { closeSheets(); MT.Snip.open(); });
     $('dock-cutter').addEventListener('click', function () { closeSheets(); MT.FoldSnip.open(); });
+    $('dock-text').addEventListener('click', function () {
+      if (!MT.TextTool) return;
+      if (currentSheet === 'sheet-text') { closeSheets(); return; }
+      closeSheets();
+      MT.TextTool.openNew();
+    });
     $('dock-save').addEventListener('click', openExport);
 
     // 선택 바
@@ -397,6 +413,10 @@
       else if (act === 'flip') Stage.flipSelected();
       else if (act === 'dup') Stage.duplicateSelected();
       else if (act === 'color') openPieceSheet();
+      else if (act === 'text') {
+        const p = Stage.pieceById(Stage.state.selected);
+        if (p && p.kind === 'text' && MT.TextTool) MT.TextTool.openEdit(p);
+      }
       else if (act === 'del') Stage.deleteSelected();
     });
 
@@ -424,6 +444,8 @@
 
     MT.Snip.init();
     MT.FoldSnip.init();
+    if (MT.TextTool && MT.TextTool.init) MT.TextTool.init({ openSheet: openSheet, closeSheets: closeSheets, toast: toast });
+    if (MT.VideoExport && MT.VideoExport.init) MT.VideoExport.init({ toast: toast });
 
     // 포스터 크기
     fitPoster();
