@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Jua&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261223-v8">
+  <link rel="stylesheet" href="css/style.css?v=20261223-v9">
 </head>
 <body>
 
@@ -82,17 +82,17 @@
         <span class="counts-list" id="counts-list"></span>
       </div>
     </div>
+    <!-- v9: 선택 조각 바는 종이(캔버스) 밖 — 종이 아래·하단 독 위의 늘 비워 둔 자리에 놓인다 -->
+    <div class="selbar" id="selbar" hidden role="toolbar" aria-label="선택한 조각">
+      <button type="button" class="sel-btn" data-act="front"><svg class="ic"><use href="#i-front"/></svg><span>앞으로</span></button>
+      <button type="button" class="sel-btn" data-act="back"><svg class="ic"><use href="#i-back"/></svg><span>뒤로</span></button>
+      <button type="button" class="sel-btn" data-act="flip"><svg class="ic"><use href="#i-flip"/></svg><span>반전</span></button>
+      <button type="button" class="sel-btn" data-act="dup"><svg class="ic"><use href="#i-copy"/></svg><span>복제</span></button>
+      <button type="button" class="sel-btn" data-act="color" id="sel-color"><svg class="ic"><use href="#i-palette"/></svg><span>색·무늬</span></button>
+      <button type="button" class="sel-btn" data-act="text" id="sel-text" hidden><svg class="ic"><use href="#i-text"/></svg><span>글자 편집</span></button>
+      <button type="button" class="sel-btn sel-del" data-act="del"><svg class="ic"><use href="#i-trash"/></svg><span>삭제</span></button>
+    </div>
   </main>
-
-  <div class="selbar" id="selbar" hidden role="toolbar" aria-label="선택한 조각">
-    <button type="button" class="sel-btn" data-act="front"><svg class="ic"><use href="#i-front"/></svg><span>앞으로</span></button>
-    <button type="button" class="sel-btn" data-act="back"><svg class="ic"><use href="#i-back"/></svg><span>뒤로</span></button>
-    <button type="button" class="sel-btn" data-act="flip"><svg class="ic"><use href="#i-flip"/></svg><span>반전</span></button>
-    <button type="button" class="sel-btn" data-act="dup"><svg class="ic"><use href="#i-copy"/></svg><span>복제</span></button>
-    <button type="button" class="sel-btn" data-act="color" id="sel-color"><svg class="ic"><use href="#i-palette"/></svg><span>색·무늬</span></button>
-    <button type="button" class="sel-btn" data-act="text" id="sel-text" hidden><svg class="ic"><use href="#i-text"/></svg><span>글자 편집</span></button>
-    <button type="button" class="sel-btn sel-del" data-act="del"><svg class="ic"><use href="#i-trash"/></svg><span>삭제</span></button>
-  </div>
 
   <nav class="dock" aria-label="도구">
     <button type="button" class="dock-btn" id="dock-tray"><svg class="ic"><use href="#i-shapes"/></svg><span>도형</span></button>
@@ -283,11 +283,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/patterns.js?v=20261223-v8"></script>
-<script src="js/text-tool.js?v=20261223-v8"></script>
-<script src="js/canvas.js?v=20261223-v8"></script>
-<script src="js/cutter.js?v=20261223-v8"></script>
-<script src="js/video-export.js?v=20261223-v8"></script>
-<script src="js/app.js?v=20261223-v8"></script>
+<script src="js/patterns.js?v=20261223-v9"></script>
+<script src="js/text-tool.js?v=20261223-v9"></script>
+<script src="js/canvas.js?v=20261223-v9"></script>
+<script src="js/cutter.js?v=20261223-v9"></script>
+<script src="js/video-export.js?v=20261223-v9"></script>
+<script src="js/app.js?v=20261223-v9"></script>
 </body>
 </html>
