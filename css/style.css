@@ -223,8 +223,8 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 /* ---------- 독 ---------- */
 .dock {
   flex: none;
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
-  padding: 7px 10px calc(9px + var(--safe-b));
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  padding: 7px 8px calc(9px + var(--safe-b));
   background: rgba(250, 247, 240, 0.94);
   border-top: 1px solid var(--line);
   -webkit-backdrop-filter: blur(10px);
@@ -236,7 +236,8 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
   height: 56px; padding: 0 2px;
   border: 1px solid transparent; border-radius: 14px;
   background: transparent; color: var(--ink-soft);
-  font-size: 11px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15;
+  font-size: 10.5px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.15;
+  white-space: nowrap;
   cursor: pointer; text-align: center;
 }
 .dock-btn .ic { width: 22px; height: 22px; }
@@ -507,6 +508,86 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 .export-actions { display: flex; flex-direction: column; gap: 8px; padding: 0 16px; }
 .export-note { margin: 2px 6px 0; font-size: 12.5px; color: var(--ink-soft); text-align: center; line-height: 1.5; letter-spacing: -0.01em; }
 
+/* ---------- 동영상 만들기 (저장 모달 안) ---------- */
+.export-video-block { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.btn-video { background: transparent; }
+.btn-video:hover:not(:disabled) { background: var(--paper); }
+.export-video-hint {
+  margin: 0 4px; font-size: 11.5px; color: var(--muted); text-align: center;
+  line-height: 1.5; letter-spacing: -0.015em; word-break: keep-all;
+}
+.video-panel { display: flex; flex-direction: column; gap: 9px; padding: 2px 16px 0; }
+.video-preview-wrap {
+  border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(53, 50, 47, 0.1);
+  background: #F5EFE2;
+  box-shadow: 0 8px 26px rgba(45, 35, 25, 0.2);
+  display: flex; justify-content: center;
+}
+#video-preview {
+  display: block; width: auto; max-width: 100%;
+  max-height: 32vh; max-height: 32dvh;
+  height: auto; aspect-ratio: 9 / 16;
+  background: #F5EFE2; object-fit: contain;
+}
+.video-progress { padding: 2px 2px 4px; }
+.video-progress-track {
+  height: 8px; border-radius: 999px; background: rgba(53, 50, 47, 0.12); overflow: hidden;
+}
+.video-progress-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--pine); transition: width 0.1s linear; }
+.video-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; }
+.video-status { font-size: 12.5px; font-weight: 500; color: var(--ink-soft); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.video-cancel { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 12.5px; }
+.video-result { display: flex; flex-direction: column; gap: 8px; }
+.video-format-row { display: flex; justify-content: center; }
+.video-format {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(252, 249, 243, 0.8);
+  font-size: 11.5px; font-weight: 500; color: var(--muted); letter-spacing: -0.01em;
+}
+a.btn-primary { text-decoration: none; }
+a.btn-primary:active { transform: scale(0.97); }
+
+/* ---------- 글자 넣기 시트 ---------- */
+.text-input {
+  width: 100%; margin-top: 2px; padding: 11px 12px;
+  border: 1px solid var(--line-strong); border-radius: 13px;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.45;
+  letter-spacing: -0.01em; resize: none; outline: none;
+  min-height: 84px;
+  user-select: text; -webkit-user-select: text;
+}
+.text-input:focus { border-color: var(--pine); box-shadow: 0 0 0 2px rgba(47, 93, 70, 0.14); }
+.text-input::placeholder { color: rgba(53, 50, 47, 0.4); }
+.text-group-label { margin: 12px 0 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.01em; }
+.text-font-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.text-font-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 8px 11px 7px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--paper); color: var(--ink-soft); text-align: left; cursor: pointer;
+  min-width: 0;
+}
+.text-font-btn b { font-size: 15px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; line-height: 1.25; }
+.text-font-btn small { font-size: 12px; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.text-font-btn.is-on { border-color: var(--pine); background: rgba(47, 93, 70, 0.07); }
+.tf-gothic { font-family: "Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+.tf-serif { font-family: "Gowun Batang","Apple SD Gothic Neo","Noto Serif KR","Nanum Myeongjo",serif; }
+.tf-hand { font-family: "Gaegu","Apple SD Gothic Neo","Nanum Pen Script",cursive; }
+.tf-round { font-family: "Jua","Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+.text-align-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.text-align-row .text-group-label { margin: 0; }
+.text-align-group { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(53, 50, 47, 0.055); }
+.text-align-btn {
+  height: 34px; padding: 0 13px; border: 0; border-radius: 9px; background: transparent;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: -0.02em; cursor: pointer;
+}
+.text-align-btn.is-on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(50, 38, 25, 0.16); }
+.text-color-grid { gap: 8px; }
+.text-color-grid .sw { height: 32px; }
+.text-actions { display: flex; gap: 8px; margin-top: 16px; }
+.text-actions button { flex: 1; }
+
 /* ---------- 토스트 ---------- */
 .toast {
   position: fixed; left: 50%; bottom: calc(148px + var(--safe-b));
@@ -576,7 +657,7 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
     border-radius: 999px;
     background: var(--ivory); border: 1px solid var(--line);
     box-shadow: 0 2px 8px rgba(55, 42, 28, 0.08);
-    font-size: 13px;
+    font-size: 13px; letter-spacing: -0.03em;
   }
   .dock-btn:hover { background: #fff; border-color: var(--line-strong); }
   .dock-primary { background: var(--pine); color: #FBF8F1; border-color: transparent; }
@@ -625,6 +706,8 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 /* 작은 화면: 두 번째 줄 도구가 좁은 종이 너비에서도 한 줄에 여유 있게 */
 @media (max-width: 400px) {
   .topbar { padding-left: 14px; padding-right: 14px; }
+  .dock { gap: 3px; padding-left: 6px; padding-right: 6px; }
+  .dock-btn { font-size: 10.5px; }
   .ig-link { font-size: 11px; gap: 4px; }
   .ig-ic { width: 12px; height: 12px; }
   .title-row { gap: 7px; }
