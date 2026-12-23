@@ -10,11 +10,15 @@
   const FONT = '"Noto Sans CJK KR","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
   const MARGIN = 0.085;
   // 화면 기준(css px) 허용 거리 — 기기 크기와 상관없이 같은 느낌이 나도록 L로 나눠 쓴다
-  const CLOSE_PX = 16;   // 끝점이 시작점 이만큼 가까우면 스스로 닫은 모양(동그라미)으로 본다
-  const POP_PX = 12;     // 시작점에 겹친 끝점을 떼어 낼 거리(기존 기준)
-  const GENTLE_PX = 7;   // 끝점이 종이 경계(접는 선·가장자리)에 이만큼 가까우면 경계 위로 살짝 붙인다
-  const JOINT_PX = 66;   // 안에서 끝난 끝점을 경계까지 잇는 직선의 최대 길이
-  const TOUCH_PX = 6;    // 오린 선이 종이 경계에 닿았다고 보는 거리
+  const CLOSE_PX = 16;         // 끝점이 시작점 이만큼 가까우면 곧바로 스스로 닫은 모양(동그라미)으로 본다
+  const SELF_CLOSE_PX = 48;    // v9: 손가락으로 그린 닫힌 모양 — 끝점이 시작점에서 이만큼 안이면 유연하게 닫아 준다
+  const SELF_CLOSE_REL = 0.2;  // v9: 펼친 종이에서 끊긴 자리가 둘레의 이 비율 안이면 루프(닫힌 모양)로 본다
+  const POP_PX = 12;           // 시작점에 겹친 끝점을 떼어 낼 거리(기존 기준)
+  const GENTLE_PX = 14;        // v9(7→14): 끝점이 종이 경계(접는 선·가장자리)에 이만큼 가까우면 경계 위로 살짝 붙인다
+  const JOINT_PX = 72;         // v9(66→72): 안에서 끝난 끝점을 경계까지 잇는 직선의 최대 길이
+  const TOUCH_PX = 18;         // v9(6→18): 오린 선이 종이 경계에 닿았다고 보는 거리(손가락 그리기 여유)
+  const EDGE_GRAB = 135;       // v9: 종이 바깥(캔버스 여백)에서 시작하는 손가락도 받아 종이 가장자리로 당긴다
+  const HALO_CSS = 2.4;        // v9: 먹선 뒤에 까는 고대비 보조 테두리의 두께(css px)
 
   function createStudio(cfg) {
     let modal = null, wrap = null, canvas = null, ctx = null, scissor = null;
@@ -27,6 +31,7 @@
     let phase = 'draw';                            // draw | ready | cutting | drop | unfolding | result
     let fold = cfg.defaultFold;
     let pts = [], drawing = false, activePointer = null;
+    let ghostPts = [];       // v9: 그리다 잘리지 못한 획을 옅은 점선으로 남겨 보여 주는 미리보기
     let poly = null;         // 완성된 조각 윤곽 (접힌 영역 좌표, 접는 선·가장자리로 닫힌 부분 포함)
     let cutPath = null;      // 사용자가 실제로 그린 오린 선 (열린 선: 시작→끝). 스스로 닫은 동그라미면 null
     let cutClosed = false;   // 시작점 근처로 돌아와 스스로 닫은 모양인지
@@ -57,6 +62,41 @@
     function rgba(hex, a) {
       const n = parseInt(hex.slice(1), 16);
       return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+    }
+
+    /* ---------- 종이 밝기에 맞춘 고대비 먹선 (v9) ---------- */
+    // 밝은 종이 위에는 먹선(#24211E) + 밝은 보조 테두리, 어두운 종이 위에는 크림선(#FAF5EA) + 어두운 보조 테두리
+    const INK_DARK = '#24211E';
+    const INK_LIGHT = '#FAF5EA';
+    function hexLum(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      const lin = ch.map(function (v) {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    }
+    function contrastRatio(a, b) {
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+    function inkTheme() {
+      // 종이 바탕색의 밝기(WCAG 상대 휘도)로 먹선과 보조 테두리를 고른다 — 무늬가 있어도 보조 테두리가 받쳐 준다
+      const lum = hexLum(P.colorHex(paper.color));
+      if (contrastRatio(lum, hexLum(INK_LIGHT)) > contrastRatio(lum, hexLum(INK_DARK))) {
+        return {
+          onDark: true, ink: INK_LIGHT,
+          halo: 'rgba(14,12,10,0.52)', accent: '#FFA98F',
+          groove: 'rgba(16,14,12,0.94)', grooveLine: 'rgba(250,245,234,0.58)',
+          dim: 'rgba(4,6,10,0.22)',
+        };
+      }
+      return {
+        onDark: false, ink: INK_DARK,
+        halo: 'rgba(255,252,246,0.70)', accent: '#C84339',
+        groove: 'rgba(255,252,246,0.96)', grooveLine: 'rgba(36,33,30,0.40)',
+        dim: 'rgba(40,32,22,0.13)',
+      };
     }
 
     /* ---------- 패스 도우미 ---------- */
@@ -379,9 +419,10 @@
     }
     function drawFoldLines() {
       if (fold === 0) return;
+      const th = inkTheme();
       setT();
       ctx.save();
-      ctx.strokeStyle = 'rgba(53,50,47,0.55)';
+      ctx.strokeStyle = rgba(th.ink, th.onDark ? 0.62 : 0.55);
       ctx.lineWidth = 1.5 / L;
       ctx.setLineDash([5 / L, 4.5 / L]);
       ctx.beginPath();
@@ -393,7 +434,7 @@
       }
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(53,50,47,0.58)';
+      ctx.fillStyle = rgba(th.ink, th.onDark ? 0.74 : 0.58);
       ctx.font = '600 ' + (9 / L) + 'px ' + FONT;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -444,41 +485,87 @@
       if (fold === 1) return [geo.mirrorX(arr)];
       return [geo.mirrorX(arr), geo.mirrorY(arr), geo.mirrorXY(arr)];
     }
+    // v9: 종이 밝기에 맞는 먹선 + 그 뒤의 보조 테두리를 함께 그린다
+    function inkOpen(arr, lwCss, alpha) {
+      if (!arr || arr.length < 2) return;
+      const th = inkTheme();
+      const a = alpha == null ? 1 : alpha;
+      strokeOpen(arr, lwCss + HALO_CSS, th.halo, a);
+      strokeOpen(arr, lwCss, th.ink, a);
+    }
+    function inkClosed(polyArr, lwCss, alpha) {
+      if (!polyArr || polyArr.length < 3) return;
+      const th = inkTheme();
+      const a = alpha == null ? 1 : alpha;
+      strokeClosed(polyArr, lwCss + HALO_CSS, th.halo, a);
+      strokeClosed(polyArr, lwCss, th.ink, a);
+    }
     function drawLiveStroke() {
       if (!pts.length) return;
       setT();
-      const ink = 'rgba(53,50,47,0.88)';
-      mirrorCopies(pts).forEach(function (m) { strokeOpen(m, 2.2, ink, 0.26); });
-      strokeOpen(pts, 2.4, ink, 1);
-      // 끝점이 시작점 가까이 오면 닫힘 표시
-      if (pts.length > 5) {
-        const d = geo.dist(pts[pts.length - 1], pts[0]);
-        if (d < CLOSE_PX / L) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(200,67,57,0.9)';
-          ctx.lineWidth = 2 / L;
-          ctx.beginPath();
-          ctx.arc(pts[0][0], pts[0][1], 5.2 / L, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
+      const th = inkTheme();
+      mirrorCopies(pts).forEach(function (m) { inkOpen(m, 2.0, 0.26); });
+      inkOpen(pts, 2.4, 0.95);
+      // 끝점이 시작점 가까이 오면(또는 닫힌 모양으로 잡히면) 닫힘 표시
+      if (pts.length > 5 && selfCloseReady(pts)) {
+        ctx.save();
+        ctx.strokeStyle = th.halo;
+        ctx.lineWidth = 4.4 / L;
+        ctx.beginPath();
+        ctx.arc(pts[0][0], pts[0][1], 5.2 / L, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = th.accent;
+        ctx.lineWidth = 2 / L;
+        ctx.beginPath();
+        ctx.arc(pts[0][0], pts[0][1], 5.2 / L, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
+    }
+    // v9: 잘리지 못한 획을 곧바로 지우지 않고 옅은 점선 자국 + 끝점 표시로 남기고, 시작·끝점을 짚어 준다
+    function drawGhostStroke() {
+      if (!ghostPts || ghostPts.length < 2) return;
+      const th = inkTheme();
+      setT();
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      ctx.strokeStyle = th.ink;
+      ctx.lineWidth = 2.0 / L;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([5 / L, 5 / L]);
+      ctx.beginPath();
+      traceOpen(ctx, ghostPts);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const s = ghostPts[0], e = ghostPts[ghostPts.length - 1];
+      ctx.globalAlpha = 0.72;
+      ctx.fillStyle = th.ink;
+      ctx.beginPath();
+      ctx.arc(s[0], s[1], 2.6 / L, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = th.accent;
+      ctx.lineWidth = 1.8 / L;
+      ctx.beginPath();
+      ctx.arc(e[0], e[1], 4.4 / L, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
     function drawReady() {
       // 접힌 상태: 사용자가 실제로 그린 오린 선 + 거울 미리보기만 보여 준다
       // (접는 선·가장자리로 닫히는 부분은 종이의 윤곽이라 가짜 선을 긋지 않는다)
       setT();
-      const ink = 'rgba(53,50,47,0.86)';
       if (cutIsLoop()) {
-        mirrorCopies(poly).forEach(function (m) { strokeClosed(m, 2.2, ink, 0.24); });
-        strokeClosed(poly, 2.4, ink, 1);
+        mirrorCopies(poly).forEach(function (m) { inkClosed(m, 2.0, 0.26); });
+        inkClosed(poly, 2.4, 0.95);
       } else {
-        mirrorCopies(cutPath).forEach(function (m) { strokeOpen(m, 2.2, ink, 0.24); });
-        strokeOpen(cutPath, 2.4, ink, 1);
+        mirrorCopies(cutPath).forEach(function (m) { inkOpen(m, 2.0, 0.26); });
+        inkOpen(cutPath, 2.4, 0.95);
       }
     }
     function drawCutting(t) {
       const fr = foldRect(fold);
+      const th = inkTheme();
       drawSheetStack();
       // 잘려 나갈 부분(종이 − 오린 모양) 살짝 어둡게
       setT();
@@ -486,18 +573,18 @@
       ctx.beginPath();
       roundRectPath(ctx, fr.x0, fr.y0, fr.x1 - fr.x0, fr.y1 - fr.y0, 2.2);
       tracePath(ctx, poly);
-      ctx.fillStyle = 'rgba(40,32,22,0.13)';
+      ctx.fillStyle = th.dim;
       ctx.fill('evenodd');
       ctx.restore();
       // 오린 선: 아직 안 간 곳은 먹선, 지나간 곳은 오려진 홈 (사용자가 그린 선만)
       ctx.save();
       setT();
-      if (cutIsLoop()) strokeClosed(poly, 2.4, 'rgba(53,50,47,0.88)', 0.9);
-      else strokeOpen(cutPath, 2.4, 'rgba(53,50,47,0.88)', 0.9);
-      // 지나간 구간
+      if (cutIsLoop()) inkClosed(poly, 2.4, 0.9);
+      else inkOpen(cutPath, 2.4, 0.9);
+      // 지나간 구간 — 밝은 종이는 밝은 홈, 어두운 종이는 어두운 홈에 가는 밝은 선
       const trav = cutTravelPoints(t);
-      strokeOpen(trav, 2.6, 'rgba(250,246,238,0.95)', 1);
-      strokeOpen(trav, 0.7, 'rgba(53,50,47,0.35)', 0.5);
+      strokeOpen(trav, 2.9, th.groove, 1);
+      strokeOpen(trav, 0.9, th.grooveLine, 0.9);
       ctx.restore();
     }
     function drawDrop(t) {
@@ -570,7 +657,7 @@
         drawSheetStack();
         drawFoldLines();
         if (phase === 'ready' && poly) drawReady();
-        else drawLiveStroke();
+        else { drawGhostStroke(); drawLiveStroke(); }
       } else if (phase === 'cutting') {
         drawFullGhost();
         drawCutting(clamp01((now - anim.t0) / anim.dur));
@@ -663,11 +750,13 @@
       if (phase !== 'draw') return;
       e.preventDefault();
       const raw = evLocal(e);
-      if (Math.abs(raw[0]) > 100 || Math.abs(raw[1]) > 100) return;
+      // v9: 종이 바깥(캔버스 여백)에 살짝 걸쳐 시작해도 받아 종이 가장자리로 당겨 붙인다
+      if (Math.abs(raw[0]) > EDGE_GRAB || Math.abs(raw[1]) > EDGE_GRAB) return;
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
       activePointer = e.pointerId;
       drawing = true;
       tipMsg = null;
+      ghostPts = [];
       pts = [clampPt(raw[0], raw[1])];
       updateUI();
       draw();
@@ -692,55 +781,90 @@
     }
     function finishDrawing() {
       tipMsg = null;
-      if (pts.length >= 4) {
-        const start = pts[0], end = pts[pts.length - 1];
-        if (geo.dist(end, start) < CLOSE_PX / L) {
-          // 시작점 근처로 돌아와 스스로 닫은 모양 — 그린 선 그대로 오림
-          const arr = pts.slice();
-          if (geo.dist(arr[arr.length - 1], arr[0]) < POP_PX / L) arr.pop();
-          const sm = geo.chaikinClosed(arr, 2);
-          if (arr.length >= 3 && Math.abs(geo.area(sm)) >= 60) {
-            poly = sm;
-            cutPath = null;
-            cutClosed = true;
-            pts = [];
-            phase = 'ready';
-            updateUI();
-            draw();
-            return;
-          }
-        } else {
-          // 열린 오린 선 — 시작과 끝을 대각선으로 잇지 않고, 종이 경계(접는 선·가장자리)를 따라 닫는다
-          const piece = buildOpenPiece(pts, fold);
-          if (piece.poly && Math.abs(geo.area(piece.poly)) >= 60) {
-            poly = piece.poly;
-            cutPath = piece.cutPath;
-            cutClosed = false;
-            pts = [];
-            phase = 'ready';
-            updateUI();
-            draw();
-            return;
-          }
-          tipMsg = piece.error === 'touch' || piece.error === 'far'
-            ? (fold === 0 ? '끝과 시작이 닿거나, 끝이 종이 가장자리에 닿게 그려 주세요' : '끝과 시작이 닿거나, 끝이 접는 선·가장자리에 닿게 그려 주세요')
-            : '조금 더 크게 그려 주세요';
-          pts = [];
-          poly = null;
-          cutPath = null;
+      const stroke = pts.slice();
+      if (stroke.length >= 4) {
+        const gap = geo.dist(stroke[stroke.length - 1], stroke[0]);
+        // 1) 거의 정확히 시작점으로 돌아온 모양 — 그린 선 그대로 닫힌 모양으로 오린다
+        if (gap < CLOSE_PX / L) {
+          if (commitClosedLoop(stroke)) return;
+          failStroke('small');
+          return;
+        }
+        // 2) 열린 오린 선 — 시작과 끝을 대각선으로 잇지 않고, 종이 경계(접는 선·가장자리)를 따라 닫는다 (v5 그대로)
+        const piece = buildOpenPiece(stroke, fold);
+        if (piece.poly && Math.abs(geo.area(piece.poly)) >= 60) {
+          poly = piece.poly;
+          cutPath = piece.cutPath;
           cutClosed = false;
-          phase = 'draw';
+          pts = [];
+          ghostPts = [];
+          phase = 'ready';
           updateUI();
           draw();
           return;
         }
+        // 3) v9: 손가락으로 그린 닫힌 모양 — 끝이 시작점 근처(또는 루프 모양)면 유연하게 이어 닫아 준다
+        if (canSelfClose(stroke, gap, piece.error) && commitClosedLoop(stroke)) return;
+        failStroke(piece.error);
+        return;
       }
+      failStroke('small');
+    }
+    function commitClosedLoop(stroke) {
+      const arr = stroke.slice();
+      if (geo.dist(arr[arr.length - 1], arr[0]) <= POP_PX / L) arr.pop();
+      if (arr.length < 3) return false;
+      const sm = geo.chaikinClosed(arr, 2);
+      if (Math.abs(geo.area(sm)) < 60) return false;
+      poly = sm;
+      cutPath = null;
+      cutClosed = true;
+      pts = [];
+      ghostPts = [];
+      tipMsg = null;
+      phase = 'ready';
+      updateUI();
+      draw();
+      return true;
+    }
+    // 끊긴 자리가 가까우면(또는 루프 모양이면) 닫힌 모양으로 본다.
+    // 접는 선·가장자리로 닫히는 열린 오리기(buildOpenPiece)가 먼저 시도되고, 그게 안 될 때만 여기까지 온다.
+    function canSelfClose(stroke, gap, err) {
+      if (gap <= SELF_CLOSE_PX / L) return true;
+      if (fold !== 0 && err !== 'touch') return false;
+      if (stroke.length < 8) return false;
+      const len = openLength(stroke);
+      if (len < 80) return false;
+      if (gap > len * SELF_CLOSE_REL) return false;
+      if (Math.abs(geo.area(stroke)) < 260) return false;
+      const bb = geo.bboxOfPolys([stroke]);
+      return Math.hypot(bb.x1 - bb.x0, bb.y1 - bb.y0) >= 24;
+    }
+    function selfCloseReady(p) {
+      if (p.length < 6) return false;
+      const gap = geo.dist(p[p.length - 1], p[0]);
+      if (gap < SELF_CLOSE_PX / L) return true;
+      return canSelfClose(p, gap, 'touch');
+    }
+    function compactPts(arr) {
+      if (arr.length <= 220) return arr;
+      const out = [];
+      const step = arr.length / 220;
+      for (let i = 0; i < 220; i++) out.push(arr[Math.floor(i * step)]);
+      out.push(arr[arr.length - 1]);
+      return out;
+    }
+    function failStroke(err) {
+      // v9: 실패한 획을 곧바로 지워 버리지 않고 아주 옅은 점선 자국으로 남겨, 어디가 아쉬웠는지 보이게 한다
+      ghostPts = pts.length >= 2 ? compactPts(pts.slice()) : [];
+      tipMsg = err === 'touch' || err === 'far'
+        ? (fold === 0 ? '끝과 시작이 닿거나, 끝이 종이 가장자리에 닿게 그려 주세요' : '끝과 시작이 닿거나, 끝이 접는 선·가장자리에 닿게 그려 주세요')
+        : '조금 더 크게 그려 주세요';
       pts = [];
       poly = null;
       cutPath = null;
       cutClosed = false;
       phase = 'draw';
-      tipMsg = tipMsg || '조금 더 크게 그려 주세요';
       updateUI();
       draw();
     }
@@ -766,7 +890,7 @@
       tipEl.textContent = tipMsg || defaultTip();
       const busy = (phase === 'cutting' || phase === 'drop' || phase === 'unfolding');
       btnRedraw.hidden = busy;
-      btnRedraw.disabled = (phase === 'draw' && !pts.length);
+      btnRedraw.disabled = (phase === 'draw' && !pts.length && !ghostPts.length);
       btnRedraw.textContent = '다시 그리기';
       btnCut.hidden = !(phase === 'draw' || phase === 'ready');
       btnCut.disabled = !(phase === 'ready' && poly);
@@ -783,6 +907,7 @@
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       anim = null;
       pts = [];
+      ghostPts = [];
       poly = null;
       cutPath = null;
       cutClosed = false;
@@ -859,7 +984,7 @@
       paperBar = P.createPaperBar({
         mount: document.getElementById(cfg.paperMountId),
         paper: paper,
-        onChange: function (p) { paper = p; draw(); },
+        onChange: function (p) { paper = p; ghostPts = []; tipMsg = null; updateUI(); draw(); },
       });
 
       canvas.addEventListener('pointerdown', onDown);
@@ -896,7 +1021,9 @@
     }
 
     function state() {
-      return { phase: phase, fold: fold, poly: poly, cutPath: cutPath, cutClosed: cutClosed, polys: polys, paper: paper, ring: ring };
+      const th = inkTheme();
+      return { phase: phase, fold: fold, poly: poly, cutPath: cutPath, cutClosed: cutClosed, polys: polys, paper: paper, ring: ring,
+        ghost: ghostPts.length, ink: th.ink, onDark: th.onDark };
     }
     return { init: init, open: open, close: close, isOpen: function () { return isOpen; }, _state: state };
   }

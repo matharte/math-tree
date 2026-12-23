@@ -62,7 +62,9 @@
       else takeH = counts.offsetHeight + 9;
     }
     const aw = Math.max(60, r.width - pad * 2 - takeW);
-    const ah = Math.max(60, r.height - pad * 2 - takeH);
+    // v9: stage-area 아래쪽에 늘 비워 두는 선택 조각 바 자리(패딩)만큼은 종이 높이에서 뺀다 — 바가 종이를 가리지 않는다
+    const reserveH = parseFloat(getComputedStyle(area).paddingBottom) || 0;
+    const ah = Math.max(60, r.height - pad * 2 - takeH - reserveH);
     const ratio = 9 / 16;
     const w = Math.floor(Math.min(aw, ah * ratio));
     const h = Math.floor(w / ratio);
