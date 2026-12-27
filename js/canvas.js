@@ -232,9 +232,6 @@
     if (p.kind === 'text' && MT.TextTool) {
       // 글자 조각 — 종이 대신 벡터 글자를 또박또박 그린다 (내보내기·동영상에도 그대로)
       MT.TextTool.draw(ctx, p, { flight: !!opts.flight });
-    } else if (p.kind === 'pencil' && MT.PencilTool) {
-      // 색연필 스트로크 — 그림자 없이 종이 결 느낌 그대로
-      MT.PencilTool.draw(ctx, p);
     } else {
       drawPolysLocal(ctx, p.polys, p.paper, {
         shadowScale: ss,
@@ -320,9 +317,6 @@
     sctx.setTransform(1, 0, 0, 1, 0, 0);
     sctx.clearRect(0, 0, W, H);
     drawScene(sctx);
-    if (MT.PencilTool && MT.PencilTool.isActive()) {
-      MT.PencilTool.drawActiveOverlay(sctx);
-    }
     if (state.selected) {
       const p = pieceById(state.selected);
       if (p) drawSelection(sctx, p);
@@ -408,15 +402,6 @@
           p.align = p.align || 'center';
           p.label = p.label || '글자';
           p.ring = false;
-        } else if (p.kind === 'pencil') {
-          p.points = Array.isArray(p.points)
-            ? p.points.filter(function (q) { return Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]); })
-            : [];
-          p.color = p.color || 'charcoal';
-          p.width = p.width || 16;
-          p.seed = p.seed || 7;
-          p.label = '색연필';
-          p.ring = false;
         } else {
           p.paper = P.normalizePaper(p.paper);
         }
@@ -452,14 +437,6 @@
       piece.color = p.color || 'charcoal';
       piece.align = p.align || 'center';
       piece.label = p.label || '글자';
-      piece.ring = false;
-    } else if (p.kind === 'pencil') {
-      // 색연필 획 — 점·색·굵기·결 씨앗을 그대로 보존한다(내보내기·저장 복원에 필요)
-      piece.points = Array.isArray(p.points) ? p.points : [];
-      piece.color = p.color || 'charcoal';
-      piece.width = p.width || 16;
-      piece.seed = p.seed || 7;
-      piece.label = p.label || '색연필';
       piece.ring = false;
     }
     piece.bbox = geo.bboxOfPolys(piece.polys);
@@ -588,12 +565,6 @@
     try { stage.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
     const pt = evDesign(e);
     ptrs.set(e.pointerId, pt);
-    if (ptrs.size === 1 && MT.PencilTool && MT.PencilTool.isActive()) {
-      MT.PencilTool.startStroke(pt);
-      gesture = { type: 'pencil', moved: false };
-      render();
-      return;
-    }
     if (ptrs.size === 1) {
       const sel = pieceById(state.selected);
       const hi = hitHandle(pt[0], pt[1]);
@@ -644,10 +615,6 @@
     e.preventDefault();
     const pt = evDesign(e);
     ptrs.set(e.pointerId, pt);
-    if (gesture.type === 'pencil' && MT.PencilTool) {
-      if (MT.PencilTool.moveStroke(pt)) render();
-      return;
-    }
     if (gesture.type === 'drag') {
       const p = pieceById(gesture.pid);
       if (!p) return;
@@ -691,16 +658,6 @@
     try { stage.releasePointerCapture(e.pointerId); } catch (err) { /* noop */ }
     const g = gesture;
     if (!g) return;
-    if (g.type === 'pencil' && MT.PencilTool) {
-      gesture = null;
-      const stroke = MT.PencilTool.endStroke();
-      if (stroke) {
-        // 그린 직후엔 선택 핸들을 숨겨 다음 선을 바로 이어 그릴 수 있게 함
-        state.selected = null;
-        render();
-      }
-      return;
-    }
     if (g.type === 'empty') {
       if (!g.moved && !ptrs.size) {
         gesture = null;

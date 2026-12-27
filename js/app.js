@@ -395,33 +395,15 @@
         openSheet('sheet-tray');
       }
     });
-    $('dock-snip').addEventListener('click', function () {
-      if (MT.PencilTool && MT.PencilTool.isActive()) MT.PencilTool.setActive(false);
-      closeSheets(); MT.Snip.open();
-    });
-    $('dock-cutter').addEventListener('click', function () {
-      if (MT.PencilTool && MT.PencilTool.isActive()) MT.PencilTool.setActive(false);
-      closeSheets(); MT.FoldSnip.open();
-    });
+    $('dock-snip').addEventListener('click', function () { closeSheets(); MT.Snip.open(); });
+    $('dock-cutter').addEventListener('click', function () { closeSheets(); MT.FoldSnip.open(); });
     $('dock-text').addEventListener('click', function () {
       if (!MT.TextTool) return;
-      if (MT.PencilTool && MT.PencilTool.isActive()) MT.PencilTool.setActive(false);
       if (currentSheet === 'sheet-text') { closeSheets(); return; }
       closeSheets();
       MT.TextTool.openNew();
     });
-    const dockPencil = $('dock-pencil');
-    if (dockPencil) {
-      dockPencil.addEventListener('click', function () {
-        if (!MT.PencilTool) return;
-        closeSheets();
-        MT.PencilTool.toggle();
-      });
-    }
-    $('dock-save').addEventListener('click', function () {
-      if (MT.PencilTool && MT.PencilTool.isActive()) MT.PencilTool.setActive(false);
-      openExport();
-    });
+    $('dock-save').addEventListener('click', openExport);
 
     // 선택 바
     $('selbar').addEventListener('click', function (e) {
@@ -465,7 +447,6 @@
     MT.Snip.init();
     MT.FoldSnip.init();
     if (MT.TextTool && MT.TextTool.init) MT.TextTool.init({ openSheet: openSheet, closeSheets: closeSheets, toast: toast });
-    if (MT.PencilTool && MT.PencilTool.init) MT.PencilTool.init({ toast: toast, onToggle: function () { fitPoster(); } });
     if (MT.VideoExport && MT.VideoExport.init) MT.VideoExport.init({ toast: toast });
 
     // 포스터 크기
