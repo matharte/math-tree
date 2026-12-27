@@ -227,7 +227,7 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 /* ---------- 독 ---------- */
 .dock {
   flex: none;
-  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
   padding: 7px 8px calc(9px + var(--safe-b));
   background: rgba(250, 247, 240, 0.94);
   border-top: 1px solid var(--line);
@@ -706,103 +706,6 @@ a.btn-primary:active { transform: scale(0.97); }
   .toast { left: calc(50% - 186px); }
   .sheet.small-sheet { left: calc(50% - 186px); }
 }
-
-/* ---------- 색연필 그리기 바 (v11) ---------- */
-#stage.is-pencil { cursor: crosshair; }
-.dock-btn.is-on {
-  background: var(--ink);
-  color: #FBF8F1;
-  border-color: var(--ink);
-}
-.pencil-bar {
-  /* v11: v9 선택 바와 같은 원리로 종이 아래에 비워 둔 자리(#stage-area.is-pencil-mode padding-bottom)에 놓는다 */
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 4px;
-  width: min(calc(100vw - 20px), 440px);
-  padding: 10px 12px;
-  background: rgba(250, 247, 240, 0.98);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 10px 28px rgba(55, 42, 28, 0.22);
-  z-index: 31;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-.pencil-bar[hidden] { display: none; }
-.pencil-colors {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-}
-.pencil-sw {
-  height: 26px;
-  border-radius: 999px;
-}
-.pencil-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pencil-widths {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.pencil-w-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid rgba(53, 50, 47, 0.14);
-  background: var(--paper);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.pencil-w-btn.is-on {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-  background: #fff;
-}
-.pw-dot {
-  border-radius: 50%;
-  background: var(--ink);
-  display: block;
-}
-.pencil-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.pencil-act {
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(53, 50, 47, 0.16);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.pencil-done {
-  background: var(--pine);
-  border-color: var(--pine);
-  color: #FBF8F1;
-}
-@media (min-width: 960px) {
-  .pencil-bar {
-    left: 50%;
-  }
-}
-/* 색연필 바가 열려 있을 때만 종이 아래 자리를 바 높이만큼 비워 둔다 (fitPoster가 이 padding-bottom을 빼고 종이 크기를 계산) */
-#stage-area.is-pencil-mode { padding-bottom: calc(var(--pencilbar-h, 124px) + 8px); }
 
 /* 작은 화면: 두 번째 줄 도구가 좁은 종이 너비에서도 한 줄에 여유 있게 */
 @media (max-width: 400px) {
