@@ -198,6 +198,15 @@
     });
     const stageEl = document.getElementById('stage');
     if (stageEl) stageEl.classList.toggle('is-pencil', active);
+    // 색연필 바 자리를 종이 아래 예약 공간으로 비워 둔다(v9 선택 바와 같은 원리) — 바가 종이·독을 가리지 않게
+    const areaEl = document.getElementById('stage-area');
+    if (areaEl) {
+      if (active && !bar.hidden) {
+        const h = bar.offsetHeight;
+        if (h) areaEl.style.setProperty('--pencilbar-h', h + 'px');
+      }
+      areaEl.classList.toggle('is-pencil-mode', active);
+    }
   }
 
   function setActive(on) {

@@ -408,6 +408,15 @@
           p.align = p.align || 'center';
           p.label = p.label || '글자';
           p.ring = false;
+        } else if (p.kind === 'pencil') {
+          p.points = Array.isArray(p.points)
+            ? p.points.filter(function (q) { return Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]); })
+            : [];
+          p.color = p.color || 'charcoal';
+          p.width = p.width || 16;
+          p.seed = p.seed || 7;
+          p.label = '색연필';
+          p.ring = false;
         } else {
           p.paper = P.normalizePaper(p.paper);
         }
@@ -443,6 +452,14 @@
       piece.color = p.color || 'charcoal';
       piece.align = p.align || 'center';
       piece.label = p.label || '글자';
+      piece.ring = false;
+    } else if (p.kind === 'pencil') {
+      // 색연필 획 — 점·색·굵기·결 씨앗을 그대로 보존한다(내보내기·저장 복원에 필요)
+      piece.points = Array.isArray(p.points) ? p.points : [];
+      piece.color = p.color || 'charcoal';
+      piece.width = p.width || 16;
+      piece.seed = p.seed || 7;
+      piece.label = p.label || '색연필';
       piece.ring = false;
     }
     piece.bbox = geo.bboxOfPolys(piece.polys);

@@ -465,7 +465,7 @@
     MT.Snip.init();
     MT.FoldSnip.init();
     if (MT.TextTool && MT.TextTool.init) MT.TextTool.init({ openSheet: openSheet, closeSheets: closeSheets, toast: toast });
-    if (MT.PencilTool && MT.PencilTool.init) MT.PencilTool.init({ toast: toast });
+    if (MT.PencilTool && MT.PencilTool.init) MT.PencilTool.init({ toast: toast, onToggle: function () { fitPoster(); } });
     if (MT.VideoExport && MT.VideoExport.init) MT.VideoExport.init({ toast: toast });
 
     // 포스터 크기
