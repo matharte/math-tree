@@ -227,7 +227,7 @@ button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
 /* ---------- 독 ---------- */
 .dock {
   flex: none;
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
   padding: 7px 8px calc(9px + var(--safe-b));
   background: rgba(250, 247, 240, 0.94);
   border-top: 1px solid var(--line);
@@ -715,17 +715,18 @@ a.btn-primary:active { transform: scale(0.97); }
   border-color: var(--ink);
 }
 .pencil-bar {
-  position: fixed;
+  /* v11: v9 선택 바와 같은 원리로 종이 아래에 비워 둔 자리(#stage-area.is-pencil-mode padding-bottom)에 놓는다 */
+  position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(68px + var(--safe-b));
+  bottom: 4px;
   width: min(calc(100vw - 20px), 440px);
   padding: 10px 12px;
   background: rgba(250, 247, 240, 0.98);
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: 0 10px 28px rgba(55, 42, 28, 0.22);
-  z-index: 35;
+  z-index: 31;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -797,10 +798,11 @@ a.btn-primary:active { transform: scale(0.97); }
 }
 @media (min-width: 960px) {
   .pencil-bar {
-    left: calc(50% - 186px);
-    bottom: 76px;
+    left: 50%;
   }
 }
+/* 색연필 바가 열려 있을 때만 종이 아래 자리를 바 높이만큼 비워 둔다 (fitPoster가 이 padding-bottom을 빼고 종이 크기를 계산) */
+#stage-area.is-pencil-mode { padding-bottom: calc(var(--pencilbar-h, 124px) + 8px); }
 
 /* 작은 화면: 두 번째 줄 도구가 좁은 종이 너비에서도 한 줄에 여유 있게 */
 @media (max-width: 400px) {
