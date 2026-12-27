@@ -77,15 +77,11 @@
     const lay = layout(p.text || '', p.font);
     const fd = fontDef(p.font);
     const align = p.align === 'left' ? 'left' : p.align === 'right' ? 'right' : 'center';
-    const boost = opts.flight ? 1.45 : 1;
     ctx.save();
     ctx.font = fd.weight + ' ' + BASE + 'px ' + fd.stack;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.fillStyle = P.colorHex(p.color);
-    ctx.shadowColor = 'rgba(30,22,14,' + (opts.flight ? 0.30 : 0.20) + ')';
-    ctx.shadowBlur = 9 * boost;
-    ctx.shadowOffsetY = 3 * boost;
     const left = -lay.maxW / 2, right = lay.maxW / 2;
     const x = align === 'left' ? left : align === 'right' ? right : 0;
     const top = -lay.h / 2 + lay.padY;
