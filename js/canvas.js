@@ -232,6 +232,9 @@
     if (p.kind === 'text' && MT.TextTool) {
       // 글자 조각 — 종이 대신 벡터 글자를 또박또박 그린다 (내보내기·동영상에도 그대로)
       MT.TextTool.draw(ctx, p, { flight: !!opts.flight });
+    } else if (p.kind === 'pencil' && MT.PencilTool) {
+      // 색연필 스트로크 — 그림자 없이 종이 결 느낌 그대로
+      MT.PencilTool.draw(ctx, p);
     } else {
       drawPolysLocal(ctx, p.polys, p.paper, {
         shadowScale: ss,
@@ -317,6 +320,9 @@
     sctx.setTransform(1, 0, 0, 1, 0, 0);
     sctx.clearRect(0, 0, W, H);
     drawScene(sctx);
+    if (MT.PencilTool && MT.PencilTool.isActive()) {
+      MT.PencilTool.drawActiveOverlay(sctx);
+    }
     if (state.selected) {
       const p = pieceById(state.selected);
       if (p) drawSelection(sctx, p);
@@ -565,6 +571,12 @@
     try { stage.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
     const pt = evDesign(e);
     ptrs.set(e.pointerId, pt);
+    if (ptrs.size === 1 && MT.PencilTool && MT.PencilTool.isActive()) {
+      MT.PencilTool.startStroke(pt);
+      gesture = { type: 'pencil', moved: false };
+      render();
+      return;
+    }
     if (ptrs.size === 1) {
       const sel = pieceById(state.selected);
       const hi = hitHandle(pt[0], pt[1]);
@@ -615,6 +627,10 @@
     e.preventDefault();
     const pt = evDesign(e);
     ptrs.set(e.pointerId, pt);
+    if (gesture.type === 'pencil' && MT.PencilTool) {
+      if (MT.PencilTool.moveStroke(pt)) render();
+      return;
+    }
     if (gesture.type === 'drag') {
       const p = pieceById(gesture.pid);
       if (!p) return;
@@ -658,6 +674,16 @@
     try { stage.releasePointerCapture(e.pointerId); } catch (err) { /* noop */ }
     const g = gesture;
     if (!g) return;
+    if (g.type === 'pencil' && MT.PencilTool) {
+      gesture = null;
+      const stroke = MT.PencilTool.endStroke();
+      if (stroke) {
+        // 그린 직후엔 선택 핸들을 숨겨 다음 선을 바로 이어 그릴 수 있게 함
+        state.selected = null;
+        render();
+      }
+      return;
+    }
     if (g.type === 'empty') {
       if (!g.moved && !ptrs.size) {
         gesture = null;
