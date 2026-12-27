@@ -392,7 +392,9 @@
       const d = JSON.parse(raw);
       if (!d || d.v !== 1 || !Array.isArray(d.pieces)) return false;
       state.bg = P.BG_MAP[d.bg] ? d.bg : 'cream';
-      state.pieces = d.pieces.filter(function (p) { return p && Array.isArray(p.polys) && p.polys.length; });
+      // v12: 지금 그리지 못하는 종류(제거된 도구 등)로 저장된 옛 조각은 버린다
+      const KNOWN_KINDS = { shape: 1, cut: 1, ornament: 1, text: 1 };
+      state.pieces = d.pieces.filter(function (p) { return p && KNOWN_KINDS[p.kind] && Array.isArray(p.polys) && p.polys.length; });
       state.pieces.forEach(function (p) {
         p.bbox = geo.bboxOfPolys(p.polys);
         if (p.kind === 'text') {
