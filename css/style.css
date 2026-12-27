@@ -707,6 +707,101 @@ a.btn-primary:active { transform: scale(0.97); }
   .sheet.small-sheet { left: calc(50% - 186px); }
 }
 
+/* ---------- 색연필 그리기 바 (v11) ---------- */
+#stage.is-pencil { cursor: crosshair; }
+.dock-btn.is-on {
+  background: var(--ink);
+  color: #FBF8F1;
+  border-color: var(--ink);
+}
+.pencil-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(68px + var(--safe-b));
+  width: min(calc(100vw - 20px), 440px);
+  padding: 10px 12px;
+  background: rgba(250, 247, 240, 0.98);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(55, 42, 28, 0.22);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.pencil-bar[hidden] { display: none; }
+.pencil-colors {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.pencil-sw {
+  height: 26px;
+  border-radius: 999px;
+}
+.pencil-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pencil-widths {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pencil-w-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(53, 50, 47, 0.14);
+  background: var(--paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pencil-w-btn.is-on {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  background: #fff;
+}
+.pw-dot {
+  border-radius: 50%;
+  background: var(--ink);
+  display: block;
+}
+.pencil-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pencil-act {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(53, 50, 47, 0.16);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pencil-done {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: #FBF8F1;
+}
+@media (min-width: 960px) {
+  .pencil-bar {
+    left: calc(50% - 186px);
+    bottom: 76px;
+  }
+}
+
 /* 작은 화면: 두 번째 줄 도구가 좁은 종이 너비에서도 한 줄에 여유 있게 */
 @media (max-width: 400px) {
   .topbar { padding-left: 14px; padding-right: 14px; }
